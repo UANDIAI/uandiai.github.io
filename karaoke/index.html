@@ -18,6 +18,7 @@ body{background:radial-gradient(ellipse at 50% 30%,#27114a,#070511 70%)}main{max
 #checkin-go{position:absolute;left:5%;top:74.3%;width:91%;height:10%;border:0;background:transparent;color:transparent;cursor:pointer}
 #checkin-status{position:absolute;left:8%;top:70.7%;width:84%;margin:0;font:700 max(11px,2.8cqw)/1.25 system-ui;color:#ffdb85}
 #checkin :focus-visible{outline:3px solid #65f6ff;outline-offset:2px}
+#checkin::before,#flow::before{content:"ARTIST UNITED NETWORK PRESENTS";position:absolute;z-index:5;left:7%;top:1%;width:86%;height:3.5%;display:flex;align-items:center;justify-content:center;background:#080611;color:#fff;font:italic 800 3.35cqw/1 system-ui,sans-serif;letter-spacing:.02em;pointer-events:none}#checkin::before{left:5%;width:90%;top:1%;height:3%;font-size:3.25cqw}
 </style><body><main><p class="note">Connecting to the voting event…</p><form id="checkin" aria-label="Audience check-in" hidden>
 <input id="checkin-name" aria-label="Your name" autocomplete="name" maxlength="80" placeholder="Enter your name" required>
 <input id="checkin-phone" aria-label="Mobile number" type="tel" autocomplete="tel" maxlength="24" placeholder="(555) 000-0000" required>
