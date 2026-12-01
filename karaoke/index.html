@@ -32,7 +32,9 @@ body{background:radial-gradient(ellipse at 50% 30%,#27114a,#070511 70%)}main{max
 <footer>A product of <strong>UANDI AI LLC</strong> · Designed, built &amp; owned by UANDI AI LLC</footer></main><script>
 const $ = id => document.getElementById(id);
 const status = document.querySelector('.note');
-const eventId = new URLSearchParams(location.search).get('event');
+const params = new URLSearchParams(location.search);
+const eventId = params.get('event') || 'fd8b24c6-3133-4741-b015-c398ce2a26c8';
+if (!params.get('event')) { params.set('event',eventId); history.replaceState(null,'',location.pathname+'?'+params.toString()); }
 let token;
 let ballot;
 let checkedIn=false;
@@ -140,7 +142,7 @@ try{
   token=Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
   localStorage.setItem(storageKey,token);
  }
- checkedIn=localStorage.getItem('klassic-checkin:'+eventId)==='yes';
+ checkedIn=params.get('checkin')!=='1' && localStorage.getItem('klassic-checkin:'+eventId)==='yes';
  busy=false;
  if(checkedIn){void run('read');}
  else{
@@ -156,12 +158,14 @@ try{
   $('checkin-go').disabled=true;
   $('checkin-status').textContent='Saving check-in…';
   try{
-   await request('checkin',null,{name:$('checkin-name').value,phone:$('checkin-phone').value,sms:$('sms-opt-in').checked});
+   const checkinBallot=await request('checkin',null,{name:$('checkin-name').value,phone:$('checkin-phone').value,sms:$('sms-opt-in').checked});
    $('checkin-status').textContent='Opening the ballot…';
-   ballot=await request('read');
+   ballot=checkinBallot || await request('read');
    if(!ballot?.open && !ballot?.locked) throw new Error('Voting is closed for this event.');
    checkedIn=true;
    try{localStorage.setItem('klassic-checkin:'+eventId,'yes');}catch{}
+   params.delete('checkin');
+   history.replaceState(null,'',location.pathname+'?'+params.toString());
    $('checkin').hidden=true;
    $('checkin').reset();
    $('flow').hidden=false;
