@@ -33,7 +33,10 @@ body{background:radial-gradient(ellipse at 50% 30%,#27114a,#070511 70%)}main{max
 const $ = id => document.getElementById(id);
 const status = document.querySelector('.note');
 const params = new URLSearchParams(location.search);
-const eventId = params.get('event') || 'fd8b24c6-3133-4741-b015-c398ce2a26c8';
+// Keep previously printed QR codes working after the demo event reset.
+const requestedEventId = params.get('event') || 'fd8b24c6-3133-4741-b015-c398ce2a26c8';
+const eventId = requestedEventId === '2031f41a-2f20-4d71-990b-a80a2cc81ec1'
+ ? 'fd8b24c6-3133-4741-b015-c398ce2a26c8' : requestedEventId;
 if (!params.get('event')) { params.set('event',eventId); history.replaceState(null,'',location.pathname+'?'+params.toString()); }
 let token;
 let ballot;
