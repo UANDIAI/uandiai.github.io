@@ -75,7 +75,7 @@ function render() {
    form.append(deadline);
   }
   deadline.textContent = ballot?.open
-   ? 'Voting closes at '+new Intl.DateTimeFormat('en-US',{timeStyle:'short',timeZone:'America/Chicago'}).format(new Date(ballot.closesAt))+' CT'
+   ? !ballot.closesAt ? 'VOTING OPEN — CLOSES BY ADMIN' : 'Voting closes at '+new Intl.DateTimeFormat('en-US',{timeStyle:'short',timeZone:'America/Chicago'}).format(new Date(ballot.closesAt))+' CT'
    : 'Voting closed';
  }
 }
@@ -104,6 +104,7 @@ async function run(operation, choice=null) {
  render();
  try{
   ballot=await request(operation,choice);
+  if(ballot.checkedIn===false){checkedIn=false;try{localStorage.removeItem('klassic-checkin:'+eventId);}catch{}$('checkin').hidden=false;$('flow').hidden=true;status.hidden=true;reload.hidden=true;$('checkin-status').textContent='Enter your details to start a fresh ballot.';return;}
   if(!ballot.locked){
    $('flow').hidden=false;
    $('event').hidden=true;
