@@ -19,7 +19,7 @@ body{background:radial-gradient(ellipse at 50% 30%,#27114a,#070511 70%)}main{max
 #checkin-status{position:absolute;left:8%;top:70.7%;width:84%;margin:0;font:700 max(11px,2.8cqw)/1.25 system-ui;color:#ffdb85}
 #checkin :focus-visible{outline:3px solid #65f6ff;outline-offset:2px}
 #checkin::before,#flow::before{content:"ARTIST UNITED NETWORK PRESENTS";position:absolute;z-index:5;left:7%;top:1%;width:86%;height:3.5%;display:flex;align-items:center;justify-content:center;background:#080611;color:#fff;font:italic 800 3.35cqw/1 system-ui,sans-serif;letter-spacing:.02em;pointer-events:none}#checkin::before{left:5%;width:90%;top:1%;height:3%;font-size:3.25cqw}
-</style><body><main><p class="note">Connecting to the voting event…</p><form id="checkin" aria-label="Audience check-in" hidden>
+</style><body><main><p id="event-title" class="note" aria-live="polite"></p><p class="note">Connecting to the voting event…</p><form id="checkin" aria-label="Audience check-in" hidden>
 <input id="checkin-name" aria-label="Your name" autocomplete="name" maxlength="80" placeholder="Enter your name" required>
 <input id="checkin-phone" aria-label="Mobile number" type="tel" autocomplete="tel" maxlength="24" placeholder="(555) 000-0000" required>
 <input id="sms-opt-in" type="checkbox" aria-label="Text me about upcoming Karaoke Klassic events">
@@ -31,13 +31,11 @@ body{background:radial-gradient(ellipse at 50% 30%,#27114a,#070511 70%)}main{max
 <dialog id="confirm"><h2>Lock your vote?</h2><p id="confirm-name"></p><p>You’ll need an assigned event admin to reopen this ballot.</p><button class="gold" id="confirm-lock">Lock my vote</button><button id="keep">Keep editing</button></dialog>
 <footer>A product of <strong>UANDI AI LLC</strong> · Designed, built &amp; owned by UANDI AI LLC</footer></main><script>
 const $ = id => document.getElementById(id);
-const status = document.querySelector('.note');
+const status = document.querySelector('.note:not(#event-title)');
 const params = new URLSearchParams(location.search);
-// Keep previously printed QR codes working after the demo event reset.
-const requestedEventId = params.get('event') || 'fd8b24c6-3133-4741-b015-c398ce2a26c8';
-const eventId = requestedEventId === '2031f41a-2f20-4d71-990b-a80a2cc81ec1'
- ? 'fd8b24c6-3133-4741-b015-c398ce2a26c8' : requestedEventId;
-if (!params.get('event')) { params.set('event',eventId); history.replaceState(null,'',location.pathname+'?'+params.toString()); }
+// The printed QR is permanent; the server selects the live event.
+let eventId = params.get('event') || '';
+let eventTitle='';
 let token;
 let ballot;
 let checkedIn=false;
@@ -91,7 +89,7 @@ async function request(operation, choice=null, contact=null) {
  return result.ballot;
 }
 function showStatus(message) {
- status.textContent = message;
+ status.textContent = (ballot?.title || eventTitle ? (ballot?.title || eventTitle)+' · ' : '')+message;
  if(ballot?.lookup){
   const code=document.createElement('small');
   code.textContent='Ballot lookup ID: '+ballot.lookup;
@@ -110,7 +108,7 @@ async function run(operation, choice=null) {
    $('event').hidden=true;
   }
   showStatus(!ballot.open?'Voting is closed.':operation==='lock'?'Your vote is locked.':operation==='save'?'Choice saved.':'Audience voting');
- }catch(error){showStatus(error.message);}
+ }catch(error){if(operation!=='read'){try{ballot=await request('read');}catch{}}showStatus(error.message);}
  finally{busy=false;render();}
 }
 function inputName(id){return $(id).value.trim().replace(/\s+/g,' ');}
@@ -138,8 +136,11 @@ reload.textContent='Refresh ballot';
 reload.onclick=()=>void run('read');
 document.querySelector('footer').append(reload);
 render();
+async function initializeVoting(){
 try{
- if(!eventId) throw new Error('Open the voting link for your event.');
+ const resolved=await request('resolve');
+ eventId=resolved.eventId;eventTitle=resolved.title;$('event-title').textContent=eventTitle;
+ if(!eventId) throw new Error('The host has not started a voting event yet.');
  const storageKey = 'klassic-google-voter';
  token=localStorage.getItem(storageKey);
  if(!/^[a-f0-9]{64}$/.test(token || '')){
@@ -189,5 +190,7 @@ try{
   }
  };
 }catch(error){showStatus(error.message);token=null;reload.disabled=true;}
+}
+void initializeVoting();
 
 </script></body></html>
