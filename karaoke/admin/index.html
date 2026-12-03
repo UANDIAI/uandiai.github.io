@@ -110,8 +110,9 @@ async function refresh(){
   }
   $('ballots').append(card);
  }
+ const selectedPeople=new Set([...$('people').querySelectorAll('input:checked')].map(el=>el.value));
  $('people').replaceChildren();
- for(const person of people){const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:10px;margin-top:16px';const cb=document.createElement('input');cb.type='checkbox';cb.value=person.lookup;cb.style.width='auto';cb.setAttribute('aria-label','Select '+person.name);label.append(cb,document.createTextNode(person.name));$('people').append(label);}
+ for(const person of people){const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:10px;margin-top:16px';const cb=document.createElement('input');cb.type='checkbox';cb.value=person.lookup;cb.checked=selectedPeople.has(person.lookup);cb.style.width='auto';cb.setAttribute('aria-label','Select '+person.name);label.append(cb,document.createTextNode(person.name));$('people').append(label);}
  $('deleted-ballots').replaceChildren();for(const b of deleted){const row=document.createElement('article');row.textContent=b.name+' · Deleted';const restore=document.createElement('button');restore.textContent='Restore ballot';restore.onclick=()=>void run('restore',b.lookup);row.append(restore);$('deleted-ballots').append(row);}
  filterBallots();
 }
@@ -151,7 +152,7 @@ $('create').onsubmit=async event=>{
 };
 $('delete-selected').onclick=()=>{const selected=[...$('people').querySelectorAll('input:checked')].map(el=>el.value);if(!selected.length){status('Select one or more attendees first.');return;}void run('delete',selected);};
 $('clear-event').onclick=()=>void run('clear');
-$('deadline-form').onsubmit=async e=>{e.preventDefault();if(mutationBusy)return;mutationBusy=true;try{await call('set-deadline',$('events').value,null,{closesAt:$('deadline-input').value?new Date($('deadline-input').value).getTime():0});await refresh();status('Deadline saved.');}catch(error){report(error);}finally{mutationBusy=false;}};
+$('deadline-form').onsubmit=async e=>{e.preventDefault();if(mutationBusy)return;mutationBusy=true;try{await call('set-deadline',$('events').value,null,{closesAt:$('deadline-input').value?new Date($('deadline-input').value).getTime():0});await refresh();status('Deadline saved.');}catch(error){report(error);}finally{mutationBusy=false;if(currentEvent){$('open').disabled=currentEvent.open;$('close').disabled=!currentEvent.open;}}};
 $('remove-deadline').onclick=()=>{$('deadline-input').value='';$('deadline-form').requestSubmit();};
 $('open').onclick=()=>void run('open');
 $('close').onclick=()=>void run('close');
