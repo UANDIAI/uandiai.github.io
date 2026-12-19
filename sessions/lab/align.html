@@ -2,13 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>align lab</title>
 <style>body{background:#07080C;color:#cfd3df;font:12px ui-monospace,monospace;padding:14px}pre{white-space:pre-wrap}</style></head>
-<body><div id="st">starting</div><pre id="out"></pre>
+<body><div id="st">starting</div><div id="out"></div>
 <script type="module">
 /* Lab page: proves the lyric forced-alignment stage on the published Midnight record before it goes into the app.
    It takes ONLY the lyric text, aligns it to the audio, then compares with the timing approved by hand. */
 const Q = new URLSearchParams(location.search);
 const SRC = Q.get('src') || 'acap', MODEL = Q.get('model') || 'Xenova/wav2vec2-base-960h', DTYPE = Q.get('dtype') || 'q8', DEVICE = Q.get('device') || 'wasm', CHUNK = +(Q.get('chunk') || 20), PACK = Q.get('pack') || '../bilee-jeen/';
-const st = t => { document.getElementById('st').textContent = t; }, out = t => { document.getElementById('out').textContent += t + '\n'; };
+const st = t => { document.getElementById('st').textContent = t; }, out = t => { for (const ln of String(t).split('\n')) { const d = document.createElement('div'); d.textContent = ln || '·'; document.getElementById('out').appendChild(d); } };
 const T0 = performance.now(), el = () => ((performance.now() - T0) / 1000).toFixed(1) + 's';
 
 function mono16k(buf) { const r = buf.sampleRate / 16000, n = Math.floor(buf.length / r), o = new Float32Array(n), chs = []; for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c)); for (let i = 0; i < n; i++) { const a = Math.floor(i * r), b = Math.max(a + 1, Math.floor((i + 1) * r)); let s = 0; for (let j = a; j < b; j++) for (const ch of chs) s += ch[j] || 0; o[i] = s / ((b - a) * chs.length); } return o; }
@@ -27,57 +27,96 @@ async function emissions(model, Tensor, x, onProg) {
   return { E, T, V };
 }
 /* ── stage 2: CTC forced alignment (Viterbi): the one best way to lay the given letters, in order, over the frames ── */
-function forceAlign(E, T, V, toks, blank) {
+function forceAlign(E, T, V, toks, blank, tLo, tHi) {
   const S = toks.length, L = 2 * S + 1, NEG = -1e30; let prev = new Float32Array(L).fill(NEG), cur = new Float32Array(L); const bp = new Uint8Array(T * L);
   prev[0] = E[blank]; if (S) prev[1] = E[toks[0]];
   for (let t = 1; t < T; t++) { const row = t * V, lo = Math.max(0, L - 2 * (T - t)), hi = Math.min(L - 1, 2 * t + 1); cur.fill(NEG);
-    for (let k = lo; k <= hi; k++) { const tok = k & 1 ? toks[k >> 1] : blank; let b = prev[k], w = 0; if (k > 0 && prev[k - 1] > b) { b = prev[k - 1]; w = 1; } if ((k & 1) && k > 2 && toks[k >> 1] !== toks[(k >> 1) - 1] && prev[k - 2] > b) { b = prev[k - 2]; w = 2; } if (b <= NEG / 2) continue; cur[k] = b + E[row + tok]; bp[t * L + k] = w; }
+    for (let k = lo; k <= hi; k++) { const tok = k & 1 ? toks[k >> 1] : blank; if (tLo && (k & 1) && (t < tLo[k >> 1] || t > tHi[k >> 1])) continue; let b = prev[k], w = 0; if (k > 0 && prev[k - 1] > b) { b = prev[k - 1]; w = 1; } if ((k & 1) && k > 2 && toks[k >> 1] !== toks[(k >> 1) - 1] && prev[k - 2] > b) { b = prev[k - 2]; w = 2; } if (b <= NEG / 2) continue; cur[k] = b + E[row + tok]; bp[t * L + k] = w; }
     const x = prev; prev = cur; cur = x; }
-  let k = prev[L - 1] >= prev[L - 2] ? L - 1 : L - 2; const first = new Int32Array(S).fill(-1), last = new Int32Array(S).fill(-1), sc = new Float32Array(S), cn = new Int32Array(S);
+  let k = prev[L - 1] >= prev[L - 2] ? L - 1 : L - 2; if (prev[k] <= NEG / 2) return null; const first = new Int32Array(S).fill(-1), last = new Int32Array(S).fill(-1), sc = new Float32Array(S), cn = new Int32Array(S);
   for (let t = T - 1; t >= 0; t--) { if (k & 1) { const j = k >> 1; first[j] = t; if (last[j] < 0) last[j] = t; sc[j] += Math.exp(E[t * V + toks[j]]); cn[j]++; } if (t > 0) k -= bp[t * L + k]; }
   for (let j = 0; j < S; j++) sc[j] = cn[j] ? sc[j] / cn[j] : 0;
   return { first, last, score: sc };
 }
 const normWord = w => w.toUpperCase().replace(/[’‘`]/g, "'").replace(/[^A-Z']/g, '');
 function energy(x) { const HOP = 320, n = Math.floor(x.length / HOP), e = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0; for (let j = i * HOP; j < (i + 1) * HOP; j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / HOP); } return e; }
-/* lyric words -> timed words. Words keep their exact text; only s/e/c are attached. */
-function alignWords(words, em, vocab, x) {
-  const blank = vocab['<pad>'], bar = vocab['|'], toks = [], map = [];
-  words.forEach((w, i) => { const n = normWord(w.w), ids = [...n].map(c => vocab[c]).filter(v => v != null); if (!ids.length) return; if (toks.length) { toks.push(bar); map.push(-1); } const a = toks.length; ids.forEach(v => { toks.push(v); map.push(i); }); w._a = a; w._b = toks.length - 1; });
-  const r = forceAlign(em.E, em.T, em.V, toks, blank), F = .02, en = energy(x), sorted = Float32Array.from(en).sort(), floor = sorted[Math.floor(sorted.length * .1)], top = sorted[Math.floor(sorted.length * .95)], thr = Math.max(floor * 4, top * .06);
+const nrm = w => w.toLowerCase().replace(/[^a-z0-9']/g, '').replace(/in'$/, 'ing');
+/* Whisper's rough word times -> anchors for the lyric words it heard correctly (runs of 2+ words only) */
+function anchors(words, ai) {
+  const a = words.map(w => nrm(w.w)), B = ai.map(w => nrm(w.w)), n = a.length, m = B.length, W = m + 1, dp = new Uint16Array((n + 1) * W), pair = new Int32Array(n).fill(-1);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i * W + j] = a[i] && a[i] === B[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+  let i = 0, j = 0; while (i < n && j < m) { if (a[i] && a[i] === B[j]) { pair[i] = j; i++; j++; } else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) i++; else j++; }
+  const anc = words.map((w, i) => pair[i] >= 0 && ((i > 0 && pair[i - 1] === pair[i] - 1) || (i < n - 1 && pair[i + 1] === pair[i] + 1)) ? ai[pair[i]].s : null); anc.raw = words.map((w, i) => pair[i] >= 0 ? ai[pair[i]].s : null); return anc;
+}
+/* lyric words -> timed words. Words keep their exact text; only s/e/c/f are attached. */
+function alignWords(words, em, vocab, x, anc, WIN) {
+  const blank = vocab['<pad>'], bar = vocab['|'], toks = [], own = [], F = .02, T = em.T;
+  words.forEach((w, i) => { const n = normWord(w.w), ids = [...n].map(c => vocab[c]).filter(v => v != null); if (!ids.length) return; if (toks.length) { toks.push(bar); own.push(-1); } w._a = toks.length; ids.forEach(v => { toks.push(v); own.push(i); }); w._b = toks.length - 1; });
+  let r = null, used = 'free';
+  if (anc) { // each word may only start near where Whisper heard it; unheard words may fall anywhere between their heard neighbours
+    for (let win = WIN, tries = 0; !r && tries < 3; win *= 2, tries++) {
+      const lo = new Float32Array(words.length), hi = new Float32Array(words.length); let p = 0;
+      for (let i = 0; i < words.length; i++) { if (anc[i] != null) p = Math.max(p, anc[i] - win); lo[i] = Math.max(0, p); } p = T * F;
+      for (let i = words.length - 1; i >= 0; i--) { if (anc[i] != null) p = Math.min(p, anc[i] + win); hi[i] = p; }
+      const tLo = new Int32Array(toks.length), tHi = new Int32Array(toks.length).fill(T);
+      words.forEach((w, i) => { if (w._a == null) return; for (let j = w._a; j <= w._b; j++) { tLo[j] = Math.floor(lo[i] / F); tHi[j] = Math.ceil((hi[i] + (j === w._a ? .3 : 3)) / F); } });
+      r = forceAlign(em.E, T, em.V, toks, blank, tLo, tHi); if (r) used = 'anchored ±' + win + 's';
+    }
+  }
+  if (!r) r = forceAlign(em.E, T, em.V, toks, blank);
+  const en = energy(x), sorted = Float32Array.from(en).sort(), floor = sorted[Math.floor(sorted.length * .1)], top = sorted[Math.floor(sorted.length * .95)], thr = Math.max(floor * 4, top * .06);
   const timed = words.filter(w => w._a != null);
   timed.forEach(w => { w.s = +(r.first[w._a] * F).toFixed(2); w.ae = +((r.last[w._b] + 1) * F).toFixed(2); let c = 0; for (let j = w._a; j <= w._b; j++) c += r.score[j]; w.c = +(c / (w._b - w._a + 1)).toFixed(3); });
-  timed.forEach((w, i) => { const nx = timed[i + 1], lim = nx ? nx.s - .03 : em.T * F; let f = Math.round(w.ae / F), quiet = 0; while (f * F < lim && f < en.length) { if (en[f] < thr) { if (++quiet >= 6) { f -= 5; break; } } else quiet = 0; f++; } w.e = +Math.max(w.s + .08, Math.min(lim, f * F)).toFixed(2); delete w._a; delete w._b; });
-  // words with nothing to align (symbols only) sit between their neighbours
-  words.forEach((w, i) => { if (w.s != null) return; const p = words[i - 1], n = words.slice(i + 1).find(q => q.s != null); w.s = p ? p.e : 0; w.e = n ? n.s : w.s + .3; w.c = 0; });
-  return words;
+  // how far the acoustic start sits from Whisper's, on words both agree on: Whisper-only times are shifted by this
+  const idx = words.map((w, i) => i), both = idx.filter(i => anc && anc[i] != null && words[i].c >= .5).map(i => words[i].s - anc[i]).sort((a, b) => a - b), bias = both.length ? both[both.length >> 1] : 0;
+  words.forEach((w, i) => { if (w._a == null) return; const a = anc && anc[i] != null ? anc[i] + bias : null; w.f = 0;
+    if (a != null && Math.abs(w.s - a) <= .35) w.f = 0;                 // two independent listeners agree
+    else if (a != null && w.c < .5) { w.s = +a.toFixed(2); w.f = 1; }    // disagree and the aligner is unsure: keep Whisper's time, ask for a check
+    else if (a != null) w.f = 1;                                         // disagree but the aligner is sure: keep the aligner, ask for a check
+    else w.f = w.c >= .5 ? 0 : 1; });                                    // only the aligner heard it
+  for (let i = 1; i < timed.length; i++) if (timed[i].s < timed[i - 1].s + .02) timed[i].s = +(timed[i - 1].s + .02).toFixed(2);
+  timed.forEach((w, i) => { const nx = timed[i + 1], lim = nx ? nx.s - .03 : T * F; let f = Math.round(Math.max(w.ae, w.s + .06) / F), quiet = 0; while (f * F < lim && f < en.length) { if (en[f] < thr) { if (++quiet >= 6) { f -= 5; break; } } else quiet = 0; f++; } w.e = +Math.max(w.s + .08, Math.min(lim, f * F)).toFixed(2); delete w._a; delete w._b; delete w.ae; });
+  words.forEach((w, i) => { if (w.s != null) return; const p = words[i - 1], n = words.slice(i + 1).find(q => q.s != null); w.s = p ? p.e : 0; w.e = n ? n.s : w.s + .3; w.c = 0; w.f = 1; });
+  return { words, used, bias, en, thr };
 }
+const idb = (k, v) => new Promise(res => { const o = indexedDB.open('align-lab', 1); o.onupgradeneeded = () => o.result.createObjectStore('em'); o.onerror = () => res(null); o.onsuccess = () => { const t = o.result.transaction('em', v ? 'readwrite' : 'readonly'), q = v ? t.objectStore('em').put(v, k) : t.objectStore('em').get(k); t.oncomplete = () => res(q.result); t.onerror = () => res(null); }; });
 
 try {
+  const ALGO = Q.get('algo') || 'hybrid', WIN = +(Q.get('win') || 1.2), DROP = +(Q.get('drop') || 0);
   st('reading the published pack'); const cat = await (await fetch(PACK + 'catalog.json', { cache: 'no-store' })).json(), song = cat.songs[0], off = song.offset || 0;
   const ref = song.lyrics.flatMap((l, li) => l.words.map((w, wi) => ({ w: w.w, s: w.s + off, e: w.e + off, line: li, first: wi === 0 })));
-  const v = song.versions.find(q => q.id === SRC) || song.versions[0]; out(`song: ${song.title}\nsource: ${v.id}  model: ${MODEL} ${DTYPE} on ${DEVICE}  chunk ${CHUNK}s  words: ${ref.length}`);
-  st('decoding ' + v.id); const ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await (await fetch(PACK + v.url)).arrayBuffer()), x = mono16k(buf); out(`audio ${buf.duration.toFixed(2)}s decoded @${el()}`);
-  st('loading alignment model'); const TF = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1'); TF.env.allowLocalModels = false;
-  const dl = {}; const model = await TF.AutoModelForCTC.from_pretrained(MODEL, { dtype: DTYPE, device: DEVICE, progress_callback: p => { if (p.status === 'progress' && p.total) { dl[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const k in dl) { a += dl[k][0]; b += dl[k][1]; } st(`model download ${Math.round(a / 1048576)} / ${Math.round(b / 1048576)} MB`); } } });
-  const vocab = await (await fetch(`https://huggingface.co/${MODEL}/resolve/main/vocab.json`)).json(); out(`model ready @${el()}  vocab ${Object.keys(vocab).length}`);
-  const tE = performance.now(), em = await emissions(model, TF.Tensor, x, p => st(`listening ${Math.round(p * 100)}%  @${el()}`)); out(`emissions: ${em.T} frames x ${em.V} in ${((performance.now() - tE) / 1000).toFixed(1)}s`);
-  const tA = performance.now(), words = alignWords(ref.map(r => ({ w: r.w })), em, vocab, x); out(`forced alignment in ${((performance.now() - tA) / 1000).toFixed(2)}s  total @${el()}`);
+  const v = song.versions.find(q => q.id === SRC) || song.versions[0]; out(`song: ${song.title} | src ${v.id} | ${MODEL} ${DTYPE}/${DEVICE} | algo ${ALGO} win ${WIN} drop ${DROP} | words ${ref.length} | whisper words ${song.ai.length}`);
+  st('decoding ' + v.id); const ac = new (window.AudioContext || window.webkitAudioContext)(), buf = await ac.decodeAudioData(await (await fetch(PACK + v.url)).arrayBuffer()), x = mono16k(buf);
+  const key = [v.id, MODEL, DTYPE, CHUNK].join('|'); let em = await idb(key), vocab = await idb(key + '|vocab');
+  if (Q.get('fake')) { // logic self-test without the model: letters planted 0.3s after the approved times
+    vocab = { '<pad>': 0, '|': 4, "'": 27 }; 'ETAONIHSRDLUMWCFGYPBVKXJQZ'.split('').forEach((c, i) => vocab[c] = 5 + i); const V = 32, T = Math.floor(x.length / 320), E = new Float32Array(T * V).fill(Math.log(.01)); for (let t = 0; t < T; t++) E[t * V] = Math.log(.7);
+    ref.forEach(r => { let f = Math.round((r.s + .3) / .02); for (const c of normWord(r.w)) { for (let q = 0; q < 2; q++, f++) if (f < T) { E[f * V] = Math.log(.01); E[f * V + vocab[c]] = Math.log(.7); } } }); em = { E, T, V }; out('model pass: FAKE (logic test)'); }
+  else if (!em || !vocab) { st('loading alignment model'); const TF = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1'); TF.env.allowLocalModels = false;
+    const dl = {}; const model = await TF.AutoModelForCTC.from_pretrained(MODEL, { dtype: DTYPE, device: DEVICE, progress_callback: p => { if (p.status === 'progress' && p.total) { dl[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const k in dl) { a += dl[k][0]; b += dl[k][1]; } st(`model download ${Math.round(a / 1048576)} / ${Math.round(b / 1048576)} MB`); } } });
+    vocab = await (await fetch(`https://huggingface.co/${MODEL}/resolve/main/vocab.json`)).json(); const tE = performance.now(); em = await emissions(model, TF.Tensor, x, p => st(`listening ${Math.round(p * 100)}%  @${el()}`)); out(`model pass: ${em.T} frames in ${((performance.now() - tE) / 1000).toFixed(1)}s`); await idb(key, em); await idb(key + '|vocab', vocab); }
+  else out('model pass: reused from the earlier run');
+  // anchors come from the Whisper pass stored with the song (the same pass the Transcribe button runs)
+  const lyr = ref.map(r => ({ w: r.w })); const anc0 = anchors(lyr, song.ai), rawW = anc0.raw; let anc = ALGO === 'hybrid' ? anc0 : null; const heard = anc ? anc.filter(a => a != null).length : 0;
+  let dropped = new Set(); if (anc && DROP) { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < anc.length; i++) if (rnd() < DROP / 2.5) { const n = 1 + Math.floor(rnd() * 4); for (let k = i; k < Math.min(anc.length, i + n); k++) { if (anc[k] != null) dropped.add(k); anc[k] = null; } i += n; } }
+  const tA = performance.now(), R = alignWords(lyr, em, vocab, x, anc, WIN), words = R.words; out(`alignment: ${R.used} in ${((performance.now() - tA) / 1000).toFixed(2)}s | whisper heard ${heard}/${ref.length} lyric words | hidden from it for this test: ${dropped.size} | acoustic-vs-whisper shift ${R.bias.toFixed(2)}s | total @${el()}`);
 
-  // ── compare with the hand-approved timing ──
-  const d = words.map((w, i) => w.s - ref[i].s), ad = d.map(Math.abs).sort((a, b) => a - b), pct = t => Math.round(100 * ad.filter(v => v <= t).length / ad.length);
-  out(`\nWORD START vs approved timing: median ${ad[ad.length >> 1].toFixed(2)}s  mean ${(ad.reduce((a, b) => a + b, 0) / ad.length).toFixed(2)}s  within 0.15s ${pct(.15)}%  0.3s ${pct(.3)}%  0.5s ${pct(.5)}%  1s ${pct(1)}%  2s ${pct(2)}%`);
-  const ld = words.filter((w, i) => ref[i].first).map((w, k) => { const i = ref.findIndex(r => r.line === k && r.first); return words[i].s - ref[i].s; }), lad = ld.map(Math.abs).sort((a, b) => a - b);
-  out(`LINE START: median ${lad[lad.length >> 1].toFixed(2)}s  within 0.3s ${Math.round(100 * lad.filter(v => v <= .3).length / lad.length)}%  0.5s ${Math.round(100 * lad.filter(v => v <= .5).length / lad.length)}%  worst ${lad[lad.length - 1].toFixed(2)}s`);
-  const cs = words.map(w => w.c).sort((a, b) => a - b); out(`confidence: p10 ${cs[Math.floor(cs.length * .1)]}  median ${cs[cs.length >> 1]}  p90 ${cs[Math.floor(cs.length * .9)]}  below 0.35: ${cs.filter(c => c < .35).length}  below 0.5: ${cs.filter(c => c < .5).length}`);
-  const bad = words.map((w, i) => ({ i, w: w.w, got: w.s, want: +ref[i].s.toFixed(2), d: +d[i].toFixed(2), c: w.c })).filter(o => Math.abs(o.d) > .5);
-  out(`words more than 0.5s from approved: ${bad.length}; of those flagged by low confidence (<0.5): ${bad.filter(o => o.c < .5).length}`);
-  out('\nPER LINE (aligned start | approved start | diff | lowest word confidence | text)');
-  song.lyrics.forEach((l, k) => { const idx = ref.map((r, i) => r.line === k ? i : -1).filter(i => i >= 0), a = words[idx[0]], r = ref[idx[0]]; out(`${String(k).padStart(2)} ${a.s.toFixed(2).padStart(7)} | ${r.s.toFixed(2).padStart(7)} | ${(a.s - r.s >= 0 ? '+' : '') + (a.s - r.s).toFixed(2)} | ${Math.min(...idx.map(i => words[i].c)).toFixed(2)} | ${l.sec != null ? '[' + l.sec + '] ' : ''}${idx.map(i => words[i].w).join(' ')}`); });
-  out('\nHELD WORDS (approved duration -> aligned duration)');
-  ref.map((r, i) => ({ i, dur: r.e - r.s })).sort((a, b) => b.dur - a.dur).slice(0, 14).forEach(o => out(`  ${ref[o.i].w.padEnd(10)} @${ref[o.i].s.toFixed(1).padStart(6)}  ${o.dur.toFixed(2)}s -> ${(words[o.i].e - words[o.i].s).toFixed(2)}s  (start diff ${d[o.i].toFixed(2)})`));
-  out('\nWORST 30 WORDS'); bad.sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 30).forEach(o => out(`  #${o.i} ${o.w.padEnd(12)} got ${o.got}  approved ${o.want}  diff ${o.d}  conf ${o.c}`));
-  out('\nJSON ' + JSON.stringify(words.map(w => [w.s, w.e, w.c])));
+  const d = words.map((w, i) => w.s - ref[i].s), med = a => { const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; }, lead = med(d), res = d.map(v => v - lead), stat = (a, name) => { const ab = a.map(Math.abs), p = t => Math.round(100 * ab.filter(v => v <= t).length / ab.length); out(`${name}: n ${a.length} | median ${med(ab).toFixed(2)}s | within 0.15s ${p(.15)}% | 0.3s ${p(.3)}% | 0.5s ${p(.5)}% | 1s ${p(1)}% | worst ${Math.max(...ab).toFixed(2)}s`); };
+  out(`constant lead between approved timing and aligned starts: ${lead.toFixed(2)}s (approved lights up earlier by this much)`);
+  stat(res, 'WORD STARTS vs approved (lead removed)'); stat(res.filter((v, i) => ref[i].first), 'LINE STARTS vs approved (lead removed)');
+  const kept = ref.map((r, i) => rawW[i] != null && Math.abs(r.s - off - rawW[i]) < .05 ? i : -1).filter(i => i >= 0); stat(kept.map(i => res[i]), 'WORDS WHOSE WHISPER TIME HE KEPT UNCHANGED');
+  { const ag = words.map((w, i) => rawW[i] != null ? w.s - rawW[i] : null).filter(v => v != null), m2 = med(ag); stat(ag.map(v => v - m2), 'ALIGNED vs RAW WHISPER, all matched words (shift ' + m2.toFixed(2) + 's removed)'); }
+  if (dropped.size) stat(res.filter((v, i) => dropped.has(i)), 'WORDS WHISPER WAS NOT ALLOWED TO HELP WITH');
+  const flagged = words.filter(w => w.f).length, off5 = res.map((v, i) => Math.abs(v) > .5 ? i : -1).filter(i => i >= 0); out(`flagged for review: ${flagged} of ${words.length} | words >0.5s from approved: ${off5.length}, of which flagged: ${off5.filter(i => words[i].f).length}`);
+  // independent check: vocal entrances measured from the acapella's loudness (a word that starts after a clear silence)
+  const en = R.en, on = []; let q = 99; for (let f = 0; f < en.length; f++) { if (en[f] > R.thr) { if (q >= 15) on.push(f * .02); q = 0; } else q++; }
+  const near = t => on.reduce((b, o) => Math.abs(o - t) < Math.abs(b - t) ? o : b, 1e9), ent = words.map((w, i) => i).filter(i => !i || ref[i].s - ref[i - 1].e >= .35).filter(i => Math.abs(near(ref[i].s - off) - (ref[i].s - off)) <= .8);
+  const eA = ent.map(i => words[i].s - near(ref[i].s - off)), eW = ent.map(i => ref[i].s - off - near(ref[i].s - off)); out(`ENTRANCES measurable in the acapella: ${ent.length} | aligned minus true entrance: median ${med(eA).toFixed(2)}s, worst ${Math.max(...eA.map(Math.abs)).toFixed(2)}s | raw Whisper minus true entrance: median ${med(eW).toFixed(2)}s, worst ${Math.max(...eW.map(Math.abs)).toFixed(2)}s`);
+  out('PER LINE: aligned | approved | diff-after-lead | flags | text');
+  song.lyrics.forEach((l, k) => { const ix = ref.map((r, i) => r.line === k ? i : -1).filter(i => i >= 0), a = words[ix[0]], r0 = ref[ix[0]]; out(`${String(k).padStart(2)} ${a.s.toFixed(2)} | ${r0.s.toFixed(2)} | ${(res[ix[0]] >= 0 ? '+' : '') + res[ix[0]].toFixed(2)} | ${ix.filter(i => words[i].f).length}/${ix.length} | ${(l.sec != null ? '[' + l.sec + '] ' : '') + ix.map(i => words[i].w).join(' ').slice(0, 70)}`); });
+  out('HELD WORDS: approved length -> aligned length');
+  ref.map((r, i) => ({ i, dur: r.e - r.s })).sort((a, b) => b.dur - a.dur).slice(0, 12).forEach(o => out(`  ${ref[o.i].w} @${ref[o.i].s.toFixed(1)}: ${o.dur.toFixed(2)}s -> ${(words[o.i].e - words[o.i].s).toFixed(2)}s`));
+  out('WORST 20 WORDS (diff after lead)'); res.map((v, i) => ({ i, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 20).forEach(o => out(`  #${o.i} "${words[o.i].w}" aligned ${words[o.i].s} approved ${ref[o.i].s.toFixed(2)} diff ${o.v.toFixed(2)} conf ${words[o.i].c} flag ${words[o.i].f} ${dropped.has(o.i) ? 'HIDDEN' : ''}`));
+  for (let i = 0; i < words.length; i += 14) out('J' + JSON.stringify(words.slice(i, i + 14).map(w => [w.s, w.e, w.c, w.f])));
   st('DONE @' + el());
 } catch (e) { out('ERROR ' + (e && e.stack || e)); st('FAILED'); }
 </script></body></html>
