@@ -541,7 +541,7 @@ function renderStage() {
 }
 const lt = () => (audio.currentTime || 0) - ((cur && cur.offset) || 0);
 function lineAt(t) { const ls = cur.lyrics; let lo = 0, hi = ls.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (ls[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
-function center(i) { const el = lineEls[Math.max(0, i)]; if (!el) return; const vh = $('view').clientHeight; $('lines').style.transform = `translateY(${Math.round(vh * (i < 0 ? .5 : .42) - el.offsetTop - el.offsetHeight / 2)}px)`; }
+function center(i) { const el = lineEls[Math.max(0, i)]; if (!el) return; const vw = $('view'); if (vw.scrollTop) vw.scrollTop = 0; const vh = vw.clientHeight; $('lines').style.transform = `translateY(${Math.round(vh * (i < 0 ? .5 : .42) - el.offsetTop - el.offsetHeight / 2)}px)`; }
 function kTick(t, force) {
   if (!lineEls.length || !cur) return;
   if (!timed(cur)) { if (force) { lineEls.forEach(e => e.className = 'ln'); if (mode !== 'tap') center(-1); } return; }
@@ -1108,7 +1108,8 @@ document.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.t
   else if (/^[1-3]$/.test(e.key)) { const v = cur.versions.find(x => x.id === VERS[+e.key - 1].id); v && switchTo(v.id); }
   else if (e.key === 'ArrowRight') seekTo(audio.currentTime + (barDur() || 5)); else if (e.key === 'ArrowLeft') seekTo(audio.currentTime - (barDur() || 5));
   else if (e.key === 'f' || e.key === 'F') setFull(!document.body.classList.contains('full')); else if (e.key === 'Escape') setFull(false); });
-new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('view')); new ResizeObserver(draw).observe(wave);
+new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('view'));
+$('view').addEventListener('scroll', () => { if ($('view').scrollTop) $('view').scrollTop = 0; }); // the lyric screen is positioned by the song, never by a stray scroll (find-in-page, a focus jump) new ResizeObserver(draw).observe(wave);
 
 (async function boot() {
   await initMode();
