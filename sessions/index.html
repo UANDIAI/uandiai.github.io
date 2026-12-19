@@ -288,7 +288,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
         <button class="djp-sm" id="expB" title="Download the whole pack: page, songs, lyrics, covers">SAVE PACK (ZIP)</button>
         <button class="djp-sm" id="impB">OPEN PACK (ZIP)</button>
         <button class="djp-sm go" id="newB" title="Start a separate pack for another artist">+ NEW ARTIST PACK</button>
-        <button class="djp-sm" id="linkB">COPY PACK LINK</button>
+        <button class="djp-sm" id="linkB">COPY SONG LINK</button>
       </div>
       <p class="kp-empty" id="where"></p>
     </div>
@@ -391,6 +391,8 @@ const audio = new Audio(); audio.preload = 'auto';
 /* ── storage (this browser) ── */
 const ART = (new URLSearchParams(location.search).get('a') || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); // one page, one pack per ?a=artist
 const BASE = ART ? ART + '/' : '';
+const SONGQ = (q => q ? slug(q).slice(0, 80) : '')(new URLSearchParams(location.search).get('s')); // ?s=song-title opens straight to that song
+const linkFor = s => location.origin + location.pathname + (ART || s ? '?' : '') + (ART ? 'a=' + ART : '') + (s ? (ART ? '&' : '') + 's=' + slug(s.title) : '');
 const DBN = 'artist-pack:' + location.pathname.replace(/index\.html$/, '') + (ART ? '#' + ART : '');
 let dbp = null;
 function db() { return dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('songs', {keyPath:'id'}); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
@@ -546,6 +548,7 @@ audio.addEventListener('pause', ui); audio.addEventListener('durationchange', ui
 audio.addEventListener('ended', () => { ui(); if (coach.on) coachStop(); if (mode === 'tap') tapFinish(); });
 function selectSong(s, keep) {
   if (coach.on) coachStop(true); setMode('play'); audio.pause(); cur = s; loopLine = null;
+  if (location.protocol !== 'file:') try { history.replaceState(null, '', linkFor(s)); } catch (e) {}
   ver = null; render(); if (s) { load(s.versions.find(v => v.id === 'main') || s.versions[0], 0, false); if (!keep) say(''); }
 }
 
@@ -875,7 +878,7 @@ $('addB').onclick = () => { if (!pack.name) { openPack(); say('Name the artist f
 $('songB').onclick = () => openSong(cur); $('packB').onclick = openPack;
 $('covB').onclick = $('cover').onclick = () => cur ? $('fCov').click() : openPack(); $('proB').onclick = () => $('fPro').click();
 $('newB').onclick = () => { const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = location.pathname + '?a=' + slug(n); };
-$('linkB').onclick = async () => { const u = location.origin + location.pathname + (ART ? '?a=' + ART : ''); try { await navigator.clipboard.writeText(u); say('Pack link copied: ' + u); } catch (e) { say('Pack link: ' + u); } };
+$('linkB').onclick = async () => { const u = linkFor(cur), note = cur ? (cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : '') : ''; try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
 $('expB').onclick = exportPack; $('impB').onclick = () => $('fZip').click(); $('fZip').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; f && importPack(f); });
 $('songs').addEventListener('click', e => { const b = e.target.closest('.kp-song'); if (!b) return; const s = songs.find(x => x.id === b.dataset.id); s && s !== cur && selectSong(s); });
 $('lines').addEventListener('click', e => { const p = e.target.closest('.ln'); if (!p || !timed(cur) || mode !== 'play') return; seekTo(cur.lyrics[+p.dataset.i].t + (cur.offset || 0)); });
@@ -894,8 +897,9 @@ new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('vie
 
 (async function boot() {
   try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); }
-  await loadHosted(); selectSong(songs[0] || null, true);
-  if (!pack.name && !songs.length) openPack();
+  await loadHosted(); const want = SONGQ && songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ); selectSong(want || songs[0] || null, true);
+  if (SONGQ && !want) say('That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.', 1);
+  else if (!pack.name && !songs.length) openPack();
 })();
 </script>
 </body>
