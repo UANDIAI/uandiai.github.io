@@ -137,8 +137,9 @@ body.full .ln{font-size:clamp(26px,5vw,60px)}
 .ed-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:4px;align-items:center}
 .ed-r input{background:#0c0d12;border:1px solid #1e212c;border-radius:6px;color:#fff;font:600 15px "Exo 2",sans-serif;padding:8px 9px;min-width:0;width:100%}
 .ed-r input:focus{outline:0;border-color:var(--y)}
-.ed-r input.sec{grid-column:1/-1;font:11px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--y);margin-top:10px}
+.ed-r input.sec{grid-column:1/5;font:11px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--y);margin-top:10px}
 .ed-b{border:1px solid #1e212c;background:#0c0d12;color:#9aa0b4;border-radius:6px;padding:8px 7px;font:10.5px "JetBrains Mono",monospace;cursor:pointer;font-variant-numeric:tabular-nums}
+.ed-b.unsec{margin-top:10px;color:#FF5C7A}
 .ed-b:hover{border-color:var(--y);color:var(--y)}
 .ed-top{display:flex;gap:6px;flex-wrap:wrap;position:sticky;top:-12px;background:#000;padding:6px 0 10px;z-index:2;align-items:center}
 .ed-top p{margin:0 auto 0 0;font-size:12px;color:#8a8fa3}
@@ -740,8 +741,8 @@ function openEditor() {
   if (!cur || !cur.lyrics.length) return say('No lyrics to edit yet.', 1);
   document.querySelectorAll('.ed').forEach(e => e.remove());
   const ed = document.createElement('div'); ed.className = 'ed'; $('view').appendChild(ed);
-  const paint = () => { ed.innerHTML = `<div class="ed-top"><p>Fix words, split with ENTER, set a line's start with ◎ while the song plays.</p><button class="djp-sm" data-a="add">+ LINE HERE</button><button class="djp-sm hot" data-a="done">DONE</button></div>` +
-    cur.lyrics.map((l, i) => `<div class="ed-r" data-i="${i}">${l.sec != null ? `<input class="sec" data-a="sec" value="${esc(l.sec)}" placeholder="SECTION NAME (HOOK, VERSE 1…)">` : ''}<button class="ed-b" data-a="go" title="Play from here">${l.t == null ? '--:--' : fmt(l.t) + '.' + String(Math.floor((l.t % 1) * 10))}</button><input data-a="txt" value="${esc(l.words.map(w => w.w).join(' '))}"><button class="ed-b" data-a="set" title="Start this line at the playhead">◎</button><button class="ed-b" data-a="sect" title="Start a new section here">§</button><button class="ed-b" data-a="del" title="Delete line">×</button></div>`).join(''); };
+  const paint = () => { ed.innerHTML = `<div class="ed-top"><p>Fix words, split with ENTER, set a line's start with ◎ while the song plays. § adds a section break, the red × beside it removes it.</p><button class="djp-sm" data-a="add">+ LINE HERE</button><button class="djp-sm hot" data-a="done">DONE</button></div>` +
+    cur.lyrics.map((l, i) => `<div class="ed-r" data-i="${i}">${l.sec != null ? `<input class="sec" data-a="sec" value="${esc(l.sec)}" placeholder="SECTION NAME (HOOK, VERSE 1…)"><button class="ed-b unsec" data-a="unsec" title="Remove this section break">×</button>` : ''}<button class="ed-b" data-a="go" title="Play from here">${l.t == null ? '--:--' : fmt(l.t) + '.' + String(Math.floor((l.t % 1) * 10))}</button><input data-a="txt" value="${esc(l.words.map(w => w.w).join(' '))}"><button class="ed-b" data-a="set" title="Start this line at the playhead">◎</button><button class="ed-b" data-a="sect" title="Start a new section here">§</button><button class="ed-b" data-a="del" title="Delete line">×</button></div>`).join(''); };
   paint();
   const setText = (l, txt) => { const ws = txt.trim().split(/\s+/).filter(Boolean); if (!ws.length) return false; if (ws.length === l.words.length) l.words.forEach((w, k) => w.w = ws[k]); else { l.words = ws.map(w => ({ w })); if (l.t != null) spread(l); } return true; };
   ed.addEventListener('change', e => { const r = e.target.closest('.ed-r'); if (!r) return; const l = cur.lyrics[+r.dataset.i]; if (e.target.dataset.a === 'txt') { if (!setText(l, e.target.value)) e.target.value = l.words.map(w => w.w).join(' '); } else if (e.target.dataset.a === 'sec') l.sec = e.target.value.trim(); saveSoon(); });
@@ -754,7 +755,8 @@ function openEditor() {
     if (a === 'add') { const t = +lt().toFixed(2); const n = { t, e:t + 2, words:[{ w:'New' }, { w:'line' }] }; spread(n); let k = cur.lyrics.findIndex(x => x.t != null && x.t > t); if (k < 0) k = cur.lyrics.length; cur.lyrics.splice(k, 0, n); }
     else if (a === 'go') { if (l.t != null) { seekTo(l.t + (cur.offset || 0)); audio.play().catch(() => {}); } return; }
     else if (a === 'set') { const t = +lt().toFixed(2); if (l.t == null) { l.t = t; l.e = t + Math.max(1.2, l.words.length * .42); spread(l); } else { const d = t - l.t; l.t = t; l.e += d; l.words.forEach(w => { w.s = +(w.s + d).toFixed(2); w.e = +(w.e + d).toFixed(2); }); } }
-    else if (a === 'sect') { if (l.sec != null && i > 0) delete l.sec; else l.sec = l.sec || ''; }
+    else if (a === 'unsec') delete l.sec;
+    else if (a === 'sect') { if (l.sec != null) delete l.sec; else l.sec = ''; }
     else if (a === 'del') cur.lyrics.splice(i, 1);
     paint(); saveSoon(); });
 }
