@@ -897,7 +897,7 @@ new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('vie
 
 (async function boot() {
   try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); }
-  await loadHosted(); const want = SONGQ && songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ); selectSong(want || songs[0] || null, true);
+  await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
   if (SONGQ && !want) say('That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.', 1);
   else if (!pack.name && !songs.length) openPack();
 })();
