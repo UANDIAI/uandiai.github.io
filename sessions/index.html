@@ -12,6 +12,16 @@
 <style>
 :root{color-scheme:dark;--y:#FFE600}
 [hidden]{display:none!important}
+body.artist .own{display:none!important}
+body.artist .djp-steps{grid-template-columns:minmax(0,1fr)}
+body.artist .djp-step b{font-size:26px;color:var(--y)}
+body.artist .djp-cover{cursor:default}
+#lock{position:fixed;inset:0;z-index:80;background:#07080C;display:grid;place-items:center;padding:24px;text-align:center}
+#lock b{display:block;font:11px ui-monospace,"JetBrains Mono",monospace;letter-spacing:.3em;color:#5E6579;margin-bottom:22px}
+#lock form{display:flex;gap:8px;justify-content:center;opacity:.55}
+#lock form:focus-within{opacity:1}
+#lock input{background:#0E1017;border:1px solid #232838;border-radius:8px;color:#E8EBF4;padding:9px 10px;font:12px ui-monospace,monospace;width:170px}
+#lock p{font:11px ui-monospace,monospace;color:#E3B54C;min-height:1.4em;margin:10px 0 0}
 html,body{margin:0;background:#07080C;color:#E8EBF4}
 body{padding-inline:16px;padding-block:24px 48px;font-family:"Exo 2","Segoe UI",system-ui,sans-serif}
 main{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
@@ -86,6 +96,7 @@ main{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 .djp-row select{background:#10121A;color:#E8EBF4;border:1px solid var(--djp-line);border-radius:8px;padding:7px 8px;font:11px "JetBrains Mono",monospace}
 .kp-songs{display:flex;flex-direction:column;gap:6px}
 .kp-song{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--djp-line);border-radius:10px;padding:8px 10px;background:rgba(14,16,23,.8);cursor:pointer;color:inherit;font:inherit;text-align:left;width:100%}
+.kp-song>span{min-width:0}
 .kp-song:hover{border-color:#3A4260}.kp-song.on{border-color:var(--djp-cyan);box-shadow:0 0 0 1px var(--djp-cyan) inset}
 .kp-song .th{width:44px;height:44px;border-radius:5px;background:#141722 center/cover no-repeat;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--djp-muted)}
 .kp-song .t{font-family:"Bebas Neue",Impact,sans-serif;font-size:23px;letter-spacing:.04em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -218,7 +229,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
     <div class="djp-top">
       <div class="djp-sleeve">
         <div class="djp-disc"><div class="djp-grooves"><div class="djp-lbl" id="lbl"></div></div></div>
-        <div class="djp-cover" id="cover" title="Add or change the single cover"></div>
+        <div class="djp-cover" id="cover" ></div>
       </div>
       <div class="djp-meta">
         <div class="djp-eyebrow" id="eyebrow">Artist Pack · Private</div>
@@ -229,10 +240,10 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
     </div>
 
     <div class="djp-steps" id="steps">
-      <button class="djp-step" data-step="upload"><i>STEP 1</i><b>UPLOAD MP3</b></button>
-      <button class="djp-step" data-step="transcribe"><i>STEP 2</i><b>TRANSCRIBE</b></button>
+      <button class="djp-step own" data-step="upload"><i>STEP 1</i><b>UPLOAD MP3</b></button>
+      <button class="djp-step own" data-step="transcribe"><i>STEP 2</i><b>TRANSCRIBE</b></button>
       <button class="djp-step" data-step="play"><i>STEP 3</i><b>PLAY KARAOKE</b></button>
-      <button class="djp-step" data-step="art"><i>STEP 4</i><b>SINGLE COVER</b></button>
+      <button class="djp-step own" data-step="art"><i>STEP 4</i><b>SINGLE COVER</b></button>
     </div>
     <div class="kp-prog" id="prog"><i></i></div>
 
@@ -250,7 +261,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
       </div>
       <div class="djp-block">
         <p class="djp-sec">Lyrics &amp; karaoke</p>
-        <div class="djp-row">
+        <div class="djp-row own">
           <select id="model" aria-label="Transcription quality">
             <option value="onnx-community/whisper-base_timestamped">FAST</option>
             <option value="onnx-community/whisper-small_timestamped" selected>BETTER</option>
@@ -264,33 +275,34 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
         <div class="djp-row">
           <button class="djp-sm hot" id="fullB">STAGE MODE</button>
           <button class="djp-sm" id="coachB" title="The phone listens while the artist performs and grades the take">🎤 VOCAL COACH</button>
-          <button class="djp-sm" data-off="-0.1" title="Lyrics light up earlier">LYRICS EARLIER</button>
-          <button class="djp-sm" data-off="0.1" title="Lyrics light up later">LATER</button>
-          <button class="djp-sm" id="songB">SONG INFO</button>
+          <button class="djp-sm own" data-off="-0.1" title="Lyrics light up earlier">LYRICS EARLIER</button>
+          <button class="djp-sm own" data-off="0.1" title="Lyrics light up later">LATER</button>
+          <button class="djp-sm own" id="songB">SONG INFO</button>
         </div>
       </div>
     </div>
 
     <div class="djp-block">
-      <p class="djp-sec"><span id="catT">Catalog</span><span class="djp-row"><button class="djp-sm go" id="addB">+ ADD SONG</button></span></p>
+      <p class="djp-sec"><span id="catT">Catalog</span><span class="djp-row"><button class="djp-sm go own" id="addB">+ ADD SONG</button></span></p>
       <div class="kp-songs" id="songs"></div>
     </div>
 
-    <div class="djp-block">
-      <p class="djp-sec"><span>Cover &amp; promo</span><span class="djp-row"><button class="djp-sm" id="covB">+ SINGLE COVER</button><button class="djp-sm" id="proB">+ PROMO</button></span></p>
+    <div class="djp-block" id="galBlock">
+      <p class="djp-sec"><span>Cover &amp; promo</span><span class="djp-row own"><button class="djp-sm" id="covB">+ SINGLE COVER</button><button class="djp-sm" id="proB">+ PROMO</button></span></p>
       <div class="kp-gal" id="gal"></div>
     </div>
 
     <div class="djp-block">
-      <p class="djp-sec">Pack</p>
+      <p class="djp-sec"><span id="packT">Pack</span></p>
       <div class="djp-row">
-        <button class="djp-sm" id="packB">PACK SETTINGS</button>
-        <button class="djp-sm" id="expB" title="Download the whole pack: page, songs, lyrics, covers">SAVE PACK (ZIP)</button>
-        <button class="djp-sm" id="impB">OPEN PACK (ZIP)</button>
-        <button class="djp-sm go" id="newB" title="Start a separate pack for another artist">+ NEW ARTIST PACK</button>
+        <button class="djp-sm own" id="packB">PACK SETTINGS</button>
+        <button class="djp-sm own" id="expB" title="Download the whole pack: page, songs, lyrics, covers">SAVE PACK (ZIP)</button>
+        <button class="djp-sm own" id="impB">OPEN PACK (ZIP)</button>
+        <button class="djp-sm go own" id="newB" title="Start a separate pack for another artist">+ NEW ARTIST PACK</button>
         <button class="djp-sm" id="linkB">COPY SONG LINK</button>
+        <button class="djp-sm own" id="viewB" title="Open this song the way the artist sees it">VIEW AS ARTIST</button>
       </div>
-      <p class="kp-empty" id="where"></p>
+      <p class="kp-empty own" id="where"></p>
     </div>
     <div class="djp-foot"><span id="footL">PRIVATE SESSION PACK · NOT LISTED</span><span>DESIGNED, BUILT &amp; OWNED BY <b>UANDI AI LLC</b> · © 2026</span></div>
   </div></div>
@@ -318,6 +330,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 <p class="msg" id="msg" role="status" aria-live="polite"></p>
 <p class="hint">SPACE play/pause · 1–3 switch version · ← → jump · F stage mode</p>
 </main>
+<div id="lock" hidden><div><b>PRIVATE</b><form id="lockF"><input id="lockK" type="password" placeholder="Studio key" autocomplete="off" aria-label="Studio key"><button class="djp-sm">OPEN</button></form><p id="lockM"></p></div></div>
 
 <dialog id="dlgPack"><form method="dialog">
   <h2>Pack settings</h2><p>One pack per artist. Name it once; every song you add lives in this artist's catalog.</p>
@@ -360,7 +373,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 <dialog id="box"><form method="dialog">
   <img id="boxImg" alt="">
   <div class="act" style="margin-top:10px"><span id="boxN" style="margin-right:auto;font:11px 'JetBrains Mono',monospace;color:#8A91A6;align-self:center"></span>
-  <button class="djp-sm" value="del" id="boxDel" style="border-color:#FF5C7A;color:#FF5C7A">REMOVE</button><button class="djp-sm" value="cov" id="boxCov">MAKE SINGLE COVER</button><a class="djp-sm" id="boxDl" style="text-decoration:none">DOWNLOAD ↓</a><button class="djp-sm go" value="x">CLOSE</button></div>
+  <button class="djp-sm own" value="del" id="boxDel" style="border-color:#FF5C7A;color:#FF5C7A">REMOVE</button><button class="djp-sm own" value="cov" id="boxCov">MAKE SINGLE COVER</button><a class="djp-sm" id="boxDl" style="text-decoration:none">DOWNLOAD ↓</a><button class="djp-sm go" value="x">CLOSE</button></div>
 </form></dialog>
 <input type="file" id="fCov" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="fPro" accept="image/jpeg,image/png,image/webp" multiple hidden>
@@ -384,6 +397,19 @@ const VERS = [{id:'main',tag:'MAIN',label:'With vocals · learn it'},{id:'inst',
 const playIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
 const pauseIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>';
 
+/* Studio vs artist view. Links that get sent out open in artist view: play, perform and download only.
+   The building tools show only on a device that was unlocked once with the studio key (or when the page is opened from a file). */
+const STUDIO_HASH = '75a7edca1a87d45b4d3fdf49247cbd04bd3948814c40f1ecf252461b8d2e6389';
+let STUDIO = location.protocol === 'file:', FORCE_ARTIST = false;
+async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
+async function initMode() {
+  const p = new URLSearchParams(location.search), k = p.get('studio'); let ok = false;
+  try { ok = localStorage.getItem('ap-studio') === STUDIO_HASH; } catch (e) {}
+  if (k) { try { if (await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {} p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
+  FORCE_ARTIST = p.get('view') === 'artist';
+  setStudio((STUDIO || ok) && !FORCE_ARTIST);
+}
 let pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] };
 let songs = [], cur = null, ver = null, sync = true, loopOn = false, mode = 'play';
 const audio = new Audio(); audio.preload = 'auto';
@@ -399,7 +425,7 @@ function db() { return dbp || (dbp = new Promise((res, rej) => { const r = index
 async function tx(store, modeRW, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(store, modeRW ? 'readwrite' : 'readonly'); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); }
 const savePack = () => tx('kv', 1, s => s.put(pack, 'pack')).catch(e => say('Could not save on this device: ' + e.message, 1));
 const clean = s => { const o = Object.assign({}, s); delete o.hosted; return o; };
-const saveSong = s => { s.local = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
+const saveSong = s => { s.local = true; if (STUDIO) s.edited = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
 let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => cur && saveSong(cur), 400); };
 
 /* ── assets: {blob,name} on this device or {url,name} when hosted in the pack folder ── */
@@ -419,9 +445,9 @@ function mono16k(buf) { const r = buf.sampleRate / 16000, n = Math.floor(buf.len
 const songCover = s => (s && s.cover) || pack.art;
 function render() {
   const cv = songCover(cur), cu = aurl(cv);
-  $('cover').innerHTML = cu ? `<img src="${esc(cu)}" alt="Single cover">` : `<div class="djp-noart">${cur ? 'TAP TO ADD<br>THE SINGLE COVER' : 'NO ARTWORK'}</div>`;
+  $('cover').innerHTML = cu ? `<img src="${esc(cu)}" alt="Single cover">` : `<div class="djp-noart">${cur && STUDIO ? 'TAP TO ADD<br>THE SINGLE COVER' : 'NO ARTWORK'}</div>`;
   $('lbl').style.backgroundImage = cu ? `url('${cu}')` : '';
-  $('eyebrow').textContent = 'Artist Pack · Private' + (pack.by ? ' · with ' + pack.by : '');
+  $('eyebrow').textContent = 'Artist Pack · ' + (STUDIO ? 'Studio' : 'Private') + (pack.by ? ' · with ' + pack.by : '');
   $('title').textContent = cur ? cur.title : (pack.name || 'New Artist Pack');
   $('artist').textContent = cur ? (pack.name || 'Artist') : (pack.label || (pack.name ? 'Tap + ADD SONG to start the catalog' : 'Name this pack to get started'));
   const chips = [];
@@ -434,15 +460,16 @@ function render() {
   $('playerBox').hidden = !cur; $('playerBox').style.display = cur ? 'flex' : 'none';
   $('catT').textContent = (pack.name ? pack.name + ' · ' : '') + 'Catalog';
   $('songs').innerHTML = songs.length ? songs.map((s, i) => { const c = aurl(songCover(s)); const v = s.versions || [];
-    return `<button class="kp-song${s === cur ? ' on' : ''}" data-id="${esc(s.id)}"><span class="th" style="${c ? `background-image:url('${esc(c)}')` : ''}">${c ? '' : String(i + 1).padStart(2, '0')}</span><span><span class="t">${esc(s.title)}</span><div class="a">${fmt((v[0] || {}).duration)} · ${v.map(x => x.id.toUpperCase()).join(' + ')} · ${timed(s) ? '<b>KARAOKE READY</b>' : (s.lyrics && s.lyrics.length ? 'LYRICS · NOT SYNCED' : 'NO LYRICS YET')}</div></span><span class="x">${s.local ? 'ON THIS DEVICE' : 'IN PACK'}</span></button>`; }).join('')
+    return `<button class="kp-song${s === cur ? ' on' : ''}" data-id="${esc(s.id)}"><span class="th" style="${c ? `background-image:url('${esc(c)}')` : ''}">${c ? '' : String(i + 1).padStart(2, '0')}</span><span><span class="t">${esc(s.title)}</span><div class="a">${fmt((v[0] || {}).duration)} · ${v.map(x => x.id.toUpperCase()).join(' + ')} · ${timed(s) ? '<b>KARAOKE READY</b>' : (s.lyrics && s.lyrics.length ? 'LYRICS · NOT SYNCED' : 'NO LYRICS YET')}</div></span><span class="x">${STUDIO ? (s.local ? 'ON THIS DEVICE' : 'IN PACK') : ''}</span></button>`; }).join('')
+    : !STUDIO ? '<p class="kp-empty">No songs here yet.</p>'
     : '<p class="kp-empty">No songs yet. Add the first MP3 and this becomes the artist\'s catalog. Each song keeps its own lyrics, karaoke, cover and promo.</p>';
   const g = [];
   if (cur && cur.cover) g.push({a:cur.cover, k:'cover', cap:'SINGLE COVER'});
   if (cur && cur.tiktok) g.push({a:cur.tiktok, k:'tiktok', cap:'TIKTOK COVER'});
   if (cur) (cur.promo || []).forEach((a, i) => g.push({a, k:'promo', i, cap:a.name || 'PROMO'}));
-  if (pack.art) g.push({a:pack.art, k:'part', cap:'PROJECT ART'});
+  if (pack.art && !(cur && cur.cover && aurl(pack.art) === aurl(cur.cover))) g.push({a:pack.art, k:'part', cap:'PROJECT ART'});
   (pack.promo || []).forEach((a, i) => g.push({a, k:'ppromo', i, cap:a.name || 'PROMO'}));
-  gal = g;
+  gal = g; $('galBlock').hidden = !STUDIO && !g.length;
   $('gal').innerHTML = g.length ? g.map((x, i) => `<button class="kp-g${x.k === 'cover' ? ' cov' : ''}${x.k === 'tiktok' ? ' tall' : ''}" data-g="${i}"><img src="${esc(aurl(x.a))}" alt="" loading="lazy"><span>${esc(x.cap)}</span></button>`).join('')
     : '<p class="kp-empty" style="grid-column:1/-1">Drop the single cover, the TikTok cover and any promo designs here (JPG or PNG) so the artist sees them next to the record.</p>';
   $('proB').textContent = cur ? '+ PROMO' : '+ PROJECT PROMO'; $('covB').hidden = !cur;
@@ -457,7 +484,7 @@ function render() {
 let gal = [];
 function renderPads() {
   if (!cur) return;
-  $('pads').innerHTML = VERS.map((d, i) => { const v = cur.versions.find(x => x.id === d.id);
+  $('pads').innerHTML = VERS.map((d, i) => { const v = cur.versions.find(x => x.id === d.id); if (!v && !STUDIO) return '';
     return `<button type="button" class="djp-pad${v ? '' : ' empty'}" data-k="${d.id}" data-id="${d.id}" aria-pressed="false"><span class="led"></span><span class="t">${v ? d.tag : '+ ' + d.tag}</span><span class="l">${v ? d.label : 'Add this version'}</span><span class="d">${v ? fmt(v.duration) : '—'}</span></button>`; }).join('');
   $('pads2').innerHTML = cur.versions.map(v => `<button class="djp-sm" data-id="${v.id}">${v.id.toUpperCase()}</button>`).join('');
   const bpm = parseFloat(cur.bpm) || 0; $('jb').textContent = bpm ? '−1 BAR' : '−5s'; $('jf').textContent = bpm ? '+1 BAR' : '+5s';
@@ -471,7 +498,7 @@ function renderStage() {
   document.querySelectorAll('.ed,.rep').forEach(e => e.remove());
   if (!cur || !cur.lyrics || !cur.lyrics.length) {
     L.innerHTML = ''; idle.style.display = '';
-    idle.innerHTML = cur ? '<div><b>NO LYRICS YET</b>Hit TRANSCRIBE and the song writes itself onto this screen,<br>or PASTE MY LYRICS and sync them.</div>' : '<div><b>KARAOKE SCREEN</b>Add a song to light this up.</div>';
+    idle.innerHTML = cur && !STUDIO ? '<div><b>LYRICS ON THE WAY</b>The karaoke for this song is not ready yet.</div>' : cur ? '<div><b>NO LYRICS YET</b>Hit TRANSCRIBE and the song writes itself onto this screen,<br>or PASTE MY LYRICS and sync them.</div>' : '<div><b>KARAOKE SCREEN</b>Add a song to light this up.</div>';
     return;
   }
   idle.style.display = 'none';
@@ -540,7 +567,7 @@ function load(v, t, autoplay) {
   audio.addEventListener('loadedmetadata', function once() { audio.removeEventListener('loadedmetadata', once); audio.playbackRate = rate; if (t) audio.currentTime = Math.min(t, Math.max(0, audio.duration - .05)); ui(); });
   if (autoplay) audio.play().catch(() => {}); else audio.load(); ui();
 }
-function switchTo(id) { const v = cur.versions.find(x => x.id === id); if (!v) return addVersion(id); if (v === ver) return; load(v, sync ? audio.currentTime : 0, !audio.paused); }
+function switchTo(id) { const v = cur.versions.find(x => x.id === id); if (!v) return STUDIO ? addVersion(id) : undefined; if (v === ver) return; load(v, sync ? audio.currentTime : 0, !audio.paused); }
 const toggle = () => { if (!cur) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); };
 function seekTo(t) { const D = dur(); audio.currentTime = Math.max(0, Math.min(D ? D - .05 : 0, t)); ui(); }
 audio.addEventListener('play', () => { cancelAnimationFrame(raf); loop(); });
@@ -558,6 +585,7 @@ const ARTS = [{ k:'cover', name:'Single cover', spec:'Square · 3000 × 3000 px 
 function imgDims(blob) { return new Promise(res => { const im = new Image(); im.onload = () => res([im.naturalWidth, im.naturalHeight]); im.onerror = () => res([0, 0]); im.src = URL.createObjectURL(blob); }); }
 async function mkArt(f) { const [w, h] = await imgDims(f); return { blob:f, name:f.name, w, h }; }
 function openSong(s) {
+  if (!STUDIO) return;
   editing = s || null; draft = { v:{}, cover:s ? s.cover || null : null, tiktok:s ? s.tiktok || null : null };
   $('sgSub').textContent = (s ? 'Song · ' + s.title : 'New song') + (pack.name ? ' · ' + pack.name : '');
   $('sgTitle').value = s ? s.title : ''; $('sgBpm').value = s ? (s.bpm || '') : ''; $('sgKey').value = s ? (s.key || '') : '';
@@ -606,15 +634,15 @@ $('dlgSong').addEventListener('close', async () => {
 function addVersion(id) { openSong(cur); }
 
 /* ── pack settings ── */
-function openPack() { $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('dlgPack').showModal(); }
+function openPack() { if (!STUDIO) return; $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('dlgPack').showModal(); }
 $('dlgPack').addEventListener('close', async () => { if ($('dlgPack').returnValue !== 'ok') return; pack.name = $('pkName').value.trim(); pack.by = $('pkBy').value.trim(); pack.label = $('pkLabel').value.trim(); const f = $('pkArt').files[0]; if (f) pack.art = { blob:f, name:f.name }; await savePack(); render(); say(pack.name ? pack.name + '\'s pack is set.' : 'Pack saved.'); });
 
 /* ── cover & promo ── */
-$('fCov').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !cur) return; cur.cover = await mkArt(f); await saveSong(cur); render(); say('Single cover set for "' + cur.title + '".'); });
-$('fPro').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; const arr = fs.map(f => ({ blob:f, name:f.name })); if (cur) { cur.promo = (cur.promo || []).concat(arr); await saveSong(cur); } else { pack.promo = (pack.promo || []).concat(arr); await savePack(); } render(); say(fs.length + ' promo image' + (fs.length > 1 ? 's' : '') + ' added.'); });
+$('fCov').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !cur || !STUDIO) return; cur.cover = await mkArt(f); await saveSong(cur); render(); say('Single cover set for "' + cur.title + '".'); });
+$('fPro').addEventListener('change', async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length || !STUDIO) return; const arr = fs.map(f => ({ blob:f, name:f.name })); if (cur) { cur.promo = (cur.promo || []).concat(arr); await saveSong(cur); } else { pack.promo = (pack.promo || []).concat(arr); await savePack(); } render(); say(fs.length + ' promo image' + (fs.length > 1 ? 's' : '') + ' added.'); });
 let boxItem = null;
 $('gal').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; boxItem = gal[+b.dataset.g]; const u = aurl(boxItem.a); $('boxImg').src = u; $('boxN').textContent = boxItem.cap; $('boxDl').href = u; $('boxDl').download = boxItem.a.name || 'artwork.' + ext(boxItem.a); $('boxCov').hidden = !(cur && boxItem.k !== 'cover' && boxItem.k !== 'tiktok'); $('box').showModal(); });
-$('box').addEventListener('close', async () => { const rv = $('box').returnValue, x = boxItem; if (!x) return;
+$('box').addEventListener('close', async () => { const rv = $('box').returnValue, x = boxItem; if (!x || !STUDIO) return;
   if (rv === 'cov' && cur) { cur.cover = x.a; await saveSong(cur); render(); say('Single cover set.'); }
   if (rv === 'del') { if (x.k === 'cover') delete cur.cover; else if (x.k === 'tiktok') delete cur.tiktok; else if (x.k === 'promo') cur.promo.splice(x.i, 1); else if (x.k === 'part') pack.art = null; else pack.promo.splice(x.i, 1); if (x.k === 'cover' || x.k === 'promo' || x.k === 'tiktok') await saveSong(cur); else await savePack(); render(); say('Removed.'); } });
 
@@ -655,7 +683,7 @@ function alignToAI(lines, ai) {
   for (let k = 1; k < lines.length; k++) if (lines[k].t < lines[k - 1].t) lines[k].t = lines[k - 1].t + .01;
   return n ? hits / n : 0;
 }
-$('pasteB').onclick = () => { if (!cur) return; $('psText').value = (cur.lyrics || []).map((l, i) => (l.sec != null ? (i ? '\n' : '') + (l.sec ? '[' + l.sec + ']\n' : '') : '') + l.words.map(w => w.w).join(' ')).join('\n'); $('psAi').textContent = cur.ai ? 'USE MY WORDS + AI TIMING' : 'SAVE + TRANSCRIBE FOR TIMING'; $('dlgPaste').showModal(); };
+$('pasteB').onclick = () => { if (!cur || !STUDIO) return; $('psText').value = (cur.lyrics || []).map((l, i) => (l.sec != null ? (i ? '\n' : '') + (l.sec ? '[' + l.sec + ']\n' : '') : '') + l.words.map(w => w.w).join(' ')).join('\n'); $('psAi').textContent = cur.ai ? 'USE MY WORDS + AI TIMING' : 'SAVE + TRANSCRIBE FOR TIMING'; $('dlgPaste').showModal(); };
 $('dlgPaste').addEventListener('close', async () => { const rv = $('dlgPaste').returnValue; if (rv !== 'tap' && rv !== 'ai') return; const lines = parsePasted($('psText').value); if (!lines.length) return say('Nothing to save: the lyric box was empty.', 1);
   cur.lyrics = lines; cur.src = 'paste';
   if (rv === 'ai' && cur.ai) { const q = alignToAI(lines, cur.ai); say('Your lyrics are synced. ' + Math.round(q * 100) + '% of the words matched the recording; use EDIT to nudge any line.', q < .5); }
@@ -706,7 +734,7 @@ function cuts(x) { // split at the quietest moment every ~20-28s so no word is c
 }
 let busy = false;
 async function transcribe() {
-  if (!cur || busy) return; busy = true; $('trB').disabled = true;
+  if (!cur || busy || !STUDIO) return; busy = true; $('trB').disabled = true;
   try {
     const src = cur.versions.find(v => v.id === 'acap') || cur.versions.find(v => v.id === 'main') || cur.versions[0];
     say('Listening to the ' + src.id.toUpperCase() + ' file…'); prog(0);
@@ -732,7 +760,7 @@ async function transcribe() {
 /* ── tap sync: paste lyrics, tap once per line ── */
 let tapI = 0;
 function setMode(m) { mode = m; const st = $('stage'); st.classList.toggle('tap', m === 'tap'); st.classList.toggle('coach', m === 'coach'); $('tapBig').hidden = $('tapDone').hidden = m !== 'tap'; $('coachStop').hidden = m !== 'coach'; $('exitB').hidden = m !== 'play'; $('pill').classList.toggle('on', m === 'coach'); }
-function tapStart() { if (!cur || !cur.lyrics.length) return say('Paste the lyrics first, then tap them in.', 1); cur.lyrics.forEach(l => { l.t = l.e = null; }); renderStage(); setMode('tap'); tapI = 0; tapMark(); seekTo(0); audio.playbackRate = 1; audio.play().catch(() => {}); say('Tap (or hit SPACE) the moment each line starts.'); $('stage').scrollIntoView({ block:'nearest' }); }
+function tapStart() { if (!STUDIO) return; if (!cur || !cur.lyrics.length) return say('Paste the lyrics first, then tap them in.', 1); cur.lyrics.forEach(l => { l.t = l.e = null; }); renderStage(); setMode('tap'); tapI = 0; tapMark(); seekTo(0); audio.playbackRate = 1; audio.play().catch(() => {}); say('Tap (or hit SPACE) the moment each line starts.'); $('stage').scrollIntoView({ block:'nearest' }); }
 function tapMark() { lineEls.forEach((el, i) => { el.classList.toggle('tapnext', i === tapI); el.classList.toggle('done', i < tapI); }); center(tapI); }
 function tap() { if (mode !== 'tap') return; const l = cur.lyrics[tapI]; if (!l) return tapFinish(); l.t = Math.max(0, +(audio.currentTime - .12).toFixed(2)); tapI++; tapMark(); if (tapI >= cur.lyrics.length) setTimeout(tapFinish, 1200); }
 async function tapFinish() { if (mode !== 'tap') return; setMode('play'); audio.pause(); const ls = cur.lyrics; let last = 0;
@@ -741,6 +769,7 @@ async function tapFinish() { if (mode !== 'tap') return; setMode('play'); audio.
 
 /* ── editor ── */
 function openEditor() {
+  if (!STUDIO) return;
   if (!cur || !cur.lyrics.length) return say('No lyrics to edit yet.', 1);
   document.querySelectorAll('.ed').forEach(e => e.remove());
   const ed = document.createElement('div'); ed.className = 'ed'; $('view').appendChild(ed);
@@ -815,7 +844,7 @@ function coachStop(silent) {
   notes.push(timing >= .8 ? 'You stayed on the words all the way through.' : 'You were on the mic for ' + Math.round(timing * 100) + '% of the lyric. ' + (miss ? miss + ' line' + (miss > 1 ? 's were' : ' was') + ' missed or came in late. ' : '') + 'Learn the entrances: loop the section and come in on the yellow.');
   if (drop && timing >= .8) notes.push(drop + ' line' + (drop > 1 ? 's' : '') + ' lost words in the middle. Plan your breaths so you can finish the bar.');
   if (lvl && lvl < .03) notes.push('You were quiet on the mic. Perform it like the room is full: more air, more projection.');
-  cur.takes = (cur.takes || []).concat({ d: Date.now(), score, pitch: pitch == null ? null : Math.round(pitch * 100), timing: Math.round(timing * 100) }).slice(-30); saveSong(cur);
+  cur.takes = (cur.takes || []).concat({ d: Date.now(), score, pitch: pitch == null ? null : Math.round(pitch * 100), timing: Math.round(timing * 100) }).slice(-30); if (cur.hosted && !cur.local) tx('kv', 1, st => st.put(cur.takes, 'takes:' + cur.id)).catch(() => {}); else saveSong(cur);
   const best = Math.max(...cur.takes.map(t => t.score)), drill = rows.filter(r => r.bad).sort((a, b) => b.bad - a.bad).slice(0, 8);
   const rep = document.createElement('div'); rep.className = 'rep';
   rep.innerHTML = `<h3>Take ${cur.takes.length} · ${esc(cur.title)}</h3><div class="sc">${score}<small> / 100 · BEST ${best}</small></div>
@@ -832,6 +861,7 @@ function coachStop(silent) {
 /* ── pack bundle: one zip = one artist folder (page + catalog.json + files) ── */
 function lib(src) { return new Promise((res, rej) => { if (window.JSZip) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the zip tool (needs internet).')); document.head.appendChild(s); }); }
 async function exportPack() {
+  if (!STUDIO) return;
   try { await lib(JSZIP); say('Packing…'); prog(0); const zip = new JSZip(), used = new Set();
     const put = async (a, path) => { if (!a) return null; let p = path + '.' + ext(a); while (used.has(p)) p = p.replace(/(\.[^.]+)$/, '-' + uid().slice(-3) + '$1'); used.add(p); zip.file(p, await ablob(a)); return { url:p, name:a.name || p.split('/').pop() }; };
     const cat = { v:1, pack:{ name:pack.name, by:pack.by, label:pack.label, art:await put(pack.art, 'pack/art'), promo:[] }, songs:[] };
@@ -847,6 +877,7 @@ async function exportPack() {
   } catch (e) { say('Could not save the pack: ' + (e && e.message || e), 1); } finally { prog(null); }
 }
 async function importPack(file) {
+  if (!STUDIO) return;
   try { await lib(JSZIP); say('Opening pack…'); const zip = await JSZip.loadAsync(file), cf = zip.file('catalog.json'); if (!cf) throw new Error('That zip is not an Artist Pack (no catalog.json).');
     const cat = JSON.parse(await cf.async('string')), get = async a => { if (!a) return null; const f = zip.file(a.url); if (!f) return null; const b = await f.async('blob'), e = ext(a), type = { mp3:'audio/mpeg', wav:'audio/wav', m4a:'audio/mp4', jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp' }[e] || ''; return { blob:new Blob([b], { type }), name:a.name }; };
     if (cat.pack && (!pack.name || confirm('Replace this pack\'s artist info with "' + (cat.pack.name || 'the one in the zip') + '"?'))) { pack = { name:cat.pack.name || '', by:cat.pack.by || '', label:cat.pack.label || '', art:await get(cat.pack.art), promo:[] }; for (const a of cat.pack.promo || []) { const x = await get(a); x && pack.promo.push(x); } await savePack(); }
@@ -859,7 +890,10 @@ async function loadHosted() { // songs published into this folder (catalog.json 
   if (location.protocol === 'file:') return;
   try { const r = await fetch(BASE + 'catalog.json', { cache:'no-store' }); if (!r.ok) return; const cat = await r.json();
     if (cat.pack && !pack.name) pack = Object.assign({ promo:[] }, cat.pack, { promo:cat.pack.promo || [] });
-    for (const s of cat.songs || []) if (!songs.some(x => x.id === s.id)) songs.push(Object.assign({ promo:[] }, s, { hosted:true }));
+    for (const s of cat.songs || []) { const mine = songs.find(x => x.id === s.id);
+      if (mine && (mine.edited || mine.versions.some(v => v.blob))) continue; // this device holds the working copy
+      const h = Object.assign({ promo:[] }, s, { hosted:true }); h.takes = (mine && mine.takes) || (await tx('kv', 0, st => st.get('takes:' + s.id)).catch(() => null)) || h.takes;
+      if (mine) songs[songs.indexOf(mine)] = h; else songs.push(h); }
   } catch (e) {}
 }
 
@@ -868,7 +902,7 @@ $('play').onclick = $('play2').onclick = toggle;
 $('pads').addEventListener('click', e => { const p = e.target.closest('.djp-pad'); p && switchTo(p.dataset.id); });
 $('pads2').addEventListener('click', e => { const p = e.target.closest('[data-id]'); p && switchTo(p.dataset.id); });
 document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => seekTo((audio.currentTime || 0) + (+b.dataset.jump) * (barDur() || 5)));
-document.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { if (!cur) return; cur.offset = +(((cur.offset || 0) + (+b.dataset.off)).toFixed(2)); saveSoon(); ui(); say('Lyric timing shifted ' + (cur.offset > 0 ? '+' : '') + cur.offset.toFixed(1) + 's.'); });
+document.querySelectorAll('[data-off]').forEach(b => b.onclick = () => { if (!cur || !STUDIO) return; cur.offset = +(((cur.offset || 0) + (+b.dataset.off)).toFixed(2)); saveSoon(); ui(); say('Lyric timing shifted ' + (cur.offset > 0 ? '+' : '') + cur.offset.toFixed(1) + 's.'); });
 $('speed').onclick = () => { const r = audio.playbackRate > .9 ? .85 : audio.playbackRate > .8 ? .75 : 1; audio.playbackRate = r; $('speed').textContent = 'SPEED ' + Math.round(r * 100) + '%'; $('speed').setAttribute('aria-pressed', r !== 1); };
 $('loopB').onclick = () => { loopOn = !loopOn; loopLine = null; $('loopB').setAttribute('aria-pressed', loopOn); if (loopOn && !timed(cur)) say('Loop follows the lyric sections, so build the karaoke first.', 1); };
 $('syncB').onclick = () => { sync = !sync; $('syncB').setAttribute('aria-pressed', sync); };
@@ -876,9 +910,11 @@ $('trB').onclick = transcribe; $('tapB').onclick = tapStart; $('editB').onclick 
 $('tapBig').onclick = tap; $('tapDone').onclick = tapFinish;
 $('addB').onclick = () => { if (!pack.name) { openPack(); say('Name the artist first, then add the song.'); } else openSong(null); };
 $('songB').onclick = () => openSong(cur); $('packB').onclick = openPack;
-$('covB').onclick = $('cover').onclick = () => cur ? $('fCov').click() : openPack(); $('proB').onclick = () => $('fPro').click();
-$('newB').onclick = () => { const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = location.pathname + '?a=' + slug(n); };
-$('linkB').onclick = async () => { const u = linkFor(cur), note = cur ? (cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : '') : ''; try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
+$('covB').onclick = $('cover').onclick = () => { if (!STUDIO) return; cur ? $('fCov').click() : openPack(); }; $('proB').onclick = () => $('fPro').click();
+$('newB').onclick = () => { if (!STUDIO) return; const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = location.pathname + '?a=' + slug(n); };
+$('linkB').onclick = async () => { const u = linkFor(cur), note = STUDIO && cur && cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : ''; try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
+$('viewB').onclick = () => { const u = linkFor(cur); window.open(u + (u.includes('?') ? '&' : '?') + 'view=artist', '_blank'); };
+$('lockF').addEventListener('submit', async e => { e.preventDefault(); let ok = false; try { ok = await sha($('lockK').value.trim()) === STUDIO_HASH; } catch (x) {} if (!ok) { $('lockM').textContent = 'That key did not match.'; return; } try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (x) {} location.reload(); });
 $('expB').onclick = exportPack; $('impB').onclick = () => $('fZip').click(); $('fZip').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; f && importPack(f); });
 $('songs').addEventListener('click', e => { const b = e.target.closest('.kp-song'); if (!b) return; const s = songs.find(x => x.id === b.dataset.id); s && s !== cur && selectSong(s); });
 $('lines').addEventListener('click', e => { const p = e.target.closest('.ln'); if (!p || !timed(cur) || mode !== 'play') return; seekTo(cur.lyrics[+p.dataset.i].t + (cur.offset || 0)); });
@@ -896,10 +932,14 @@ document.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test(e.t
 new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('view')); new ResizeObserver(draw).observe(wave);
 
 (async function boot() {
+  await initMode();
   try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); }
+  // a device that already holds uploaded songs is the builder's own: keep its tools without asking for the key
+  if (!STUDIO && !FORCE_ARTIST && songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); }
   await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
-  if (SONGQ && !want) say('That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.', 1);
-  else if (!pack.name && !songs.length) openPack();
+  if (!STUDIO && !songs.length) { $('lock').hidden = false; document.title = 'Private'; return; }
+  if (SONGQ && !want) say(STUDIO ? 'That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.' : 'That song is not available yet.', 1);
+  else if (STUDIO && !pack.name && !songs.length) openPack();
 })();
 </script>
 </body>
