@@ -227,6 +227,24 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 .s-note{font-size:12px;color:#8A91A6}.s-note.warn{color:#E3B54C}
 .s-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .kp-g.tall img{object-fit:contain}
+#ack{width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;border-color:#3a3320}
+#ack h3{font:11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--y);margin:16px 0 8px}
+#ack ol,#ack ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:14px;line-height:1.45;color:#E8EBF4}
+#ack .ack-r{font:11px "JetBrains Mono",monospace;letter-spacing:.06em;color:#C9CDDA;border-top:1px solid #232838;padding-top:12px;margin:16px 0 14px;line-height:1.6}
+#ack .ack-ck{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font:14px "Exo 2",sans-serif;color:#E8EBF4;cursor:pointer}
+#ack .ack-ck input{width:20px;height:20px;accent-color:#FFE600;flex:none;margin-top:1px}
+#ackOk[disabled]{opacity:.4}
+.ack-pad{position:relative;border:1px dashed #5a5030;border-radius:10px;background:#07080C;margin-bottom:11px}
+.ack-pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-radius:10px}
+.ack-pad i{position:absolute;left:12px;bottom:8px;font:normal 10px "JetBrains Mono",monospace;letter-spacing:.14em;color:#5E6579;pointer-events:none}
+.ack-pad button{position:absolute;right:8px;top:8px}
+#rcp{width:min(520px,calc(100vw - 20px))}
+#rcp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 12px;font-size:13.5px}
+#rcp dt{font:10.5px "JetBrains Mono",monospace;letter-spacing:.1em;color:#8A91A6;text-transform:uppercase;padding-top:2px}
+#rcp dd{margin:0;overflow-wrap:anywhere}
+#rcp img{display:block;width:100%;max-width:360px;background:#fff;border-radius:8px;pointer-events:auto}
+.kp-rights{font:10.5px "JetBrains Mono",monospace;letter-spacing:.05em;color:#8A91A6;line-height:1.6;margin:0}
+#pkPractice{min-height:110px;font-size:13.5px}
 #box{padding:10px;width:min(900px,calc(100vw - 24px))}
 #box img{display:block;max-width:100%;max-height:74vh;margin:0 auto;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.djp.playing .djp-grooves{animation:none}.djp-disc,.st-lines,.ln{transition:none}}
@@ -319,6 +337,8 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
       <p class="kp-empty own" id="where"></p>
     </div>
     <div class="djp-foot"><span id="footL">PRIVATE SESSION PACK · NOT LISTED</span><span>DESIGNED, BUILT &amp; OWNED BY <b>UANDI AI LLC</b> · © 2026</span></div>
+    <p class="kp-rights" id="rights"></p>
+    <div class="djp-row"><button class="djp-sm" id="rcpB" hidden>MY SIGNED COPY</button></div>
   </div></div>
 
   <section class="stage" id="stage" aria-label="Karaoke screen">
@@ -352,6 +372,8 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
   <label>Written / produced with<input type="text" id="pkBy" autocomplete="off"></label>
   <label>Label or project line (optional)<input type="text" id="pkLabel" autocomplete="off"></label>
   <label>Artist / project artwork (JPG or PNG, optional)<input type="file" id="pkArt" accept="image/jpeg,image/png,image/webp"></label>
+  <label>Rights line shown to the artist<input type="text" id="pkRights" autocomplete="off"></label>
+  <label>Practice steps the artist must acknowledge · one per line · empty = the standard steps<textarea id="pkPractice" spellcheck="true"></textarea></label>
   <div class="act"><button class="djp-sm" value="x">CANCEL</button><button class="djp-sm go" value="ok" id="pkOk">SAVE</button></div>
 </form></dialog>
 
@@ -393,6 +415,24 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
   <div class="act" style="margin-top:10px"><span id="boxN" style="margin-right:auto;font:11px 'JetBrains Mono',monospace;color:#8A91A6;align-self:center"></span>
   <button class="djp-sm own" value="del" id="boxDel" style="border-color:#FF5C7A;color:#FF5C7A">REMOVE</button><button class="djp-sm own" value="cov" id="boxCov">MAKE SINGLE COVER</button><a class="djp-sm own" id="boxDl" style="text-decoration:none">DOWNLOAD ↓</a><button class="djp-sm go" value="x">CLOSE</button></div>
 </form></dialog>
+<dialog id="ack"><form method="dialog" id="ackF">
+  <div class="djp-eyebrow" style="color:#00E5FF" id="ackE">Private artist session</div>
+  <h2>Before you start</h2>
+  <p id="ackI" style="font-size:14px;color:#C9CDDA"></p>
+  <h3>How to practice this record</h3><ol id="ackP"></ol>
+  <h3>This record is confidential</h3><ul id="ackC"></ul>
+  <p class="ack-r" id="ackR"></p>
+  <label>Type your full name<input type="text" id="ackN" autocomplete="name"></label>
+  <label style="margin-bottom:5px">Sign here with your finger or mouse</label>
+  <div class="ack-pad"><canvas id="ackSig" width="840" height="300"></canvas><i>SIGNATURE</i><button type="button" class="djp-sm" id="ackClr">CLEAR</button></div>
+  <label class="ack-ck"><input type="checkbox" id="ackK"><span>I received this link, I have read everything above, and I agree to it. My typed name and signature above are my signature on this acknowledgment.</span></label>
+  <div class="act"><button class="djp-sm hot" value="ok" id="ackOk" disabled>SIGN · START PRACTICING</button></div>
+</form></dialog>
+<dialog id="rcp"><form method="dialog">
+  <h2>Signed acknowledgment</h2><p id="rcpS"></p>
+  <dl id="rcpD"></dl><img id="rcpI" alt="Signature">
+  <div class="act" style="margin-top:12px"><button type="button" class="djp-sm" id="rcpSend">SEND A COPY</button><button class="djp-sm go" value="x">CLOSE</button></div>
+</form></dialog>
 <input type="file" id="fCov" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="fPro" accept="image/jpeg,image/png,image/webp" multiple hidden>
 <input type="file" id="fZip" accept=".zip,application/zip" hidden>
@@ -429,6 +469,45 @@ async function initMode() {
   setStudio((STUDIO || ok) && !FORCE_ARTIST);
 }
 let pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] };
+/* ── artist acknowledgment: the first thing an artist sees. Nothing plays until they type their name and agree. ── */
+const DEF_RIGHTS = 'Mr.RunItBack x Cold Boy Winter & Savage Life Entertainment | UANDI AI LLC';
+const DEF_PRACTICE = [
+  'Listen first. Play MAIN all the way through with the lyrics at least three times before you sing.',
+  'Learn it in sections. Use LOOP SECTION on one part at a time, and slow it down with SPEED until every word is clean.',
+  'Sing with the guide. Stay on MAIN until your words, timing and breaths match the guide vocal.',
+  'Then perform it. Switch to INST and run the whole record start to finish with no guide vocal.',
+  'Check yourself. Use the VOCAL COACH with headphones and re-run the lines it flags.',
+  'Practice every day until you can perform the full record on INST without stopping.' ];
+const CONFIDENTIAL = [
+  'This record is unreleased. This link is for you alone, for learning and practicing it.',
+  'Do not share, forward or post this link, the music, the lyrics or the artwork.',
+  'Do not copy, record, sell, license, pitch or shop this record to anyone, and do not perform or release it publicly, without written approval from the rights holders named below.' ];
+const practiceList = () => (pack.practice && pack.practice.trim() ? pack.practice.split('\n').map(x => x.trim()).filter(Boolean) : DEF_PRACTICE);
+const rightsLine = () => (pack.rights && pack.rights.trim()) || DEF_RIGHTS;
+const strHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); };
+function ackState() { const key = 'ap-ack:' + location.pathname.replace(/index\.html$/, '') + '#' + ART, v = strHash(practiceList().join('|') + CONFIDENTIAL.join('|') + rightsLine()); let got = null; try { got = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} return { key, v, got: got && got.v === v ? got : null }; }
+/* Where signed acknowledgments are logged. Empty = not logged anywhere yet: the record then lives only on the artist's device.
+   Fill with a Google Form (formResponse address + entry ids), the same way the DJ Packs log streams. */
+const ACK_LOG = { action:'', fields:{ name:'', pack:'', song:'', receipt:'', signedAt:'', terms:'', device:'', sig:'' } };
+function ackLine(a) { $('rights').textContent = 'ALL RIGHTS RESERVED · ' + rightsLine().toUpperCase() + (a ? ' · SIGNED BY ' + a.name.toUpperCase() + ' · ' + new Date(a.at).toLocaleString() + ' · ' + a.id : ''); $('rcpB').hidden = !a; lastAck = a || null; }
+let lastAck = null;
+// signature pad: strokes are kept as points so the saved image is always black ink on white, whatever the screen looks like
+const sig = { strokes:[], cur:null, len:0 };
+function sigPaint() { const cv = $('ackSig'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; for (const st of sig.strokes) { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0] * cv.width, p[1] * cv.height) : g.moveTo(p[0] * cv.width, p[1] * cv.height)); if (st.length === 1) g.lineTo(st[0][0] * cv.width + .1, st[0][1] * cv.height); g.stroke(); } }
+function sigImage(w) { w = w || 480; const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 170 / 480); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = '#000'; g.lineWidth = 2.4 * w / 480; g.lineCap = g.lineJoin = 'round'; for (const st of sig.strokes) { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0] * c.width, p[1] * c.height) : g.moveTo(p[0] * c.width, p[1] * c.height)); g.stroke(); } const u = c.toDataURL('image/png'); return u.length > 40000 && w > 240 ? sigImage(Math.round(w * .7)) : u; }
+const ackReady = () => $('ackN').value.trim().length >= 2 && $('ackK').checked && sig.len > .35;
+function showAck() { // artist view only; a preview from the studio always shows it and never records it
+  const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
+  $('ackE').textContent = 'Private artist session' + (pack.name ? ' · ' + pack.name : '');
+  $('ackI').textContent = (pack.name ? pack.name + ', this' : 'This') + ' is your private practice pack' + (cur ? ' for "' + cur.title + '"' : '') + '. Read this, then sign to begin.';
+  $('ackP').innerHTML = practiceList().map(x => '<li>' + esc(x) + '</li>').join(''); $('ackC').innerHTML = CONFIDENTIAL.map(x => '<li>' + esc(x) + '</li>').join('');
+  $('ackR').textContent = 'All rights reserved. ' + rightsLine(); $('ackN').value = ''; $('ackK').checked = false; sig.strokes = []; sig.len = 0; sigPaint(); $('ackOk').disabled = true;
+  if (!$('ack').open) $('ack').showModal(); $('ack').scrollTop = 0;
+}
+// send the signed record to the log; anything that could not be sent is kept and retried on the next visit
+function ackFlush() { if (!ACK_LOG.action) return; const a = ackState(), r = a.got; if (!r || r.sent) return; const f = ACK_LOG.fields, fd = new URLSearchParams();
+  const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v); put('device', r.ua || ''); put('sig', r.sig || '');
+  fetch(ACK_LOG.action, { method:'POST', mode:'no-cors', body:fd, keepalive:true }).then(() => { r.sent = Date.now(); try { localStorage.setItem(a.key, JSON.stringify(r)); } catch (e) {} }).catch(() => {}); }
 let songs = [], cur = null, ver = null, sync = true, loopOn = false, mode = 'play';
 const audio = new Audio(); audio.preload = 'auto';
 
@@ -688,8 +767,8 @@ $('dlgSong').addEventListener('close', async () => {
 function addVersion(id) { openSong(cur); }
 
 /* ── pack settings ── */
-function openPack() { if (!STUDIO) return; $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('dlgPack').showModal(); }
-$('dlgPack').addEventListener('close', async () => { if ($('dlgPack').returnValue !== 'ok') return; pack.name = $('pkName').value.trim(); pack.by = $('pkBy').value.trim(); pack.label = $('pkLabel').value.trim(); const f = $('pkArt').files[0]; if (f) pack.art = { blob:f, name:f.name }; await savePack(); render(); say(pack.name ? pack.name + '\'s pack is set.' : 'Pack saved.'); });
+function openPack() { if (!STUDIO) return; $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('pkRights').value = pack.rights || ''; $('pkRights').placeholder = DEF_RIGHTS; $('pkPractice').value = pack.practice || ''; $('pkPractice').placeholder = DEF_PRACTICE.join('\n'); $('dlgPack').showModal(); }
+$('dlgPack').addEventListener('close', async () => { if ($('dlgPack').returnValue !== 'ok') return; pack.name = $('pkName').value.trim(); pack.by = $('pkBy').value.trim(); pack.label = $('pkLabel').value.trim(); pack.rights = $('pkRights').value.trim(); pack.practice = $('pkPractice').value.trim(); const f = $('pkArt').files[0]; if (f) pack.art = { blob:f, name:f.name }; await savePack(); render(); showAck(); say(pack.name ? pack.name + '\'s pack is set.' : 'Pack saved.'); });
 
 /* ── cover & promo ── */
 $('fCov').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !cur || !STUDIO) return; cur.cover = await mkArt(f); await saveSong(cur); render(); say('Single cover set for "' + cur.title + '".'); });
@@ -1044,7 +1123,7 @@ async function exportPack() {
   if (!STUDIO) return;
   try { await lib(JSZIP); say('Packing…'); prog(0); const zip = new JSZip(), used = new Set();
     const put = async (a, path) => { if (!a) return null; let p = path + '.' + ext(a); while (used.has(p)) p = p.replace(/(\.[^.]+)$/, '-' + uid().slice(-3) + '$1'); used.add(p); zip.file(p, await ablob(a)); return { url:p, name:a.name || p.split('/').pop() }; };
-    const cat = { v:1, pack:{ name:pack.name, by:pack.by, label:pack.label, art:await put(pack.art, 'pack/art'), promo:[] }, songs:[] };
+    const cat = { v:1, pack:{ name:pack.name, by:pack.by, label:pack.label, rights:pack.rights || '', practice:pack.practice || '', art:await put(pack.art, 'pack/art'), promo:[] }, songs:[] };
     for (const [i, a] of (pack.promo || []).entries()) cat.pack.promo.push(await put(a, 'pack/promo-' + (i + 1)));
     for (const [n, s] of songs.entries()) { const dir = 'songs/' + slug(s.title) + '-' + s.id.slice(-4) + '/', o = { id:s.id, title:s.title, bpm:s.bpm, key:s.key, offset:s.offset || 0, src:s.src, created:s.created, lyrics:s.lyrics, ai:s.ai, aiSig:s.aiSig, aiModel:s.aiModel, ref:s.ref, takes:s.takes, sync:s.sync, approved:s.approved === true, approvedAt:s.approvedAt, stale:!!s.stale, versions:[], promo:[] };
       for (const v of s.versions) { const f = await put(v, dir + v.id); o.versions.push({ id:v.id, url:f.url, name:f.name, duration:v.duration, peaks:v.peaks }); }
@@ -1109,6 +1188,32 @@ async function movePack() {
 }
 $('moveB').onclick = movePack;
 $('viewB').onclick = () => { const u = linkFor(cur); window.open(u + (u.includes('?') ? '&' : '?') + 'view=artist', '_blank'); };
+{ const chk = () => { $('ackOk').disabled = !ackReady(); }; $('ackN').addEventListener('input', chk); $('ackK').addEventListener('change', chk);
+  const cv = $('ackSig'), pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} sig.cur = [pt(e)]; sig.strokes.push(sig.cur); sigPaint(); });
+  cv.addEventListener('pointermove', e => { if (!sig.cur) return; const p = pt(e), q = sig.cur[sig.cur.length - 1]; sig.len += Math.hypot(p[0] - q[0], (p[1] - q[1]) * .36); sig.cur.push(p); sigPaint(); chk(); });
+  const up = () => { sig.cur = null; chk(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  $('ackClr').onclick = () => { sig.strokes = []; sig.len = 0; sigPaint(); chk(); }; }
+$('ack').addEventListener('cancel', e => e.preventDefault()); // no escaping it with the keyboard
+$('ack').addEventListener('close', () => { const name = $('ackN').value.trim(), a = ackState();
+  if ($('ack').returnValue !== 'ok' || !ackReady()) return showAck();
+  const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage() };
+  if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); } ackLine(rec); say('Signed. Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
+// the signer's own copy, and a way to send it on
+function receiptPNG(r) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
+  const wrap = (t, font, lh, indent) => { g.font = font; let ln = ''; for (const w of t.split(' ')) { if (g.measureText(ln + w).width > W - 140 - (indent || 0) && ln) { lines.push([ln.trim(), font, lh, indent || 0]); ln = ''; } ln += w + ' '; } lines.push([ln.trim(), font, lh, indent || 0]); };
+  wrap('SIGNED ACKNOWLEDGMENT', 'bold 46px Arial', 70); wrap('Private artist session' + (r.artist ? ' · ' + r.artist : ''), '28px Arial', 44); wrap('Record(s): ' + (r.songs || '-'), '28px Arial', 44); lines.push(['', '', 22, 0]);
+  wrap('HOW TO PRACTICE THIS RECORD', 'bold 26px Arial', 44); practiceList().forEach((t, i) => wrap((i + 1) + '. ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
+  wrap('THIS RECORD IS CONFIDENTIAL', 'bold 26px Arial', 44); CONFIDENTIAL.forEach(t => wrap('• ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
+  wrap('All rights reserved. ' + rightsLine(), 'bold 25px Arial', 38); lines.push(['', '', 22, 0]);
+  wrap('Signed by: ' + r.name, 'bold 30px Arial', 46); wrap('Date and time: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + '  ·  ' + r.iso, '24px Arial', 36); wrap('Receipt: ' + r.id + '  ·  terms version ' + r.v, '24px Arial', 36);
+  const H = 70 + lines.reduce((n, l) => n + l[2], 0) + 300; c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'top'; let y = 70; for (const l of lines) { if (l[0]) { g.font = l[1]; g.fillText(l[0], 70 + l[3], y); } y += l[2]; }
+  return new Promise(res => { const im = new Image(); im.onload = () => { g.strokeStyle = '#999'; g.strokeRect(70, y + 14, 600, 212); g.drawImage(im, 70, y + 14, 600, 212); c.toBlob(b => res(b), 'image/png'); }; im.onerror = () => c.toBlob(b => res(b), 'image/png'); im.src = r.sig; }); }
+$('rcpB').onclick = () => { const r = lastAck; if (!r) return; $('rcpS').textContent = r.sent ? 'Your signed copy. It has been logged with the rights holders.' : 'Your signed copy.';
+  $('rcpD').innerHTML = [['Signed by', r.name], ['Date and time', new Date(r.at).toLocaleString() + (r.tz ? ' · ' + r.tz : '')], ['Receipt', r.id], ['For', (r.artist || '') + (r.songs ? ' · ' + r.songs : '')], ['Rights', rightsLine()]].map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join(''); $('rcpI').src = r.sig; $('rcp').showModal(); };
+$('rcpSend').onclick = async () => { const r = lastAck; if (!r) return; const blob = await receiptPNG(r), file = new File([blob], 'signed-acknowledgment-' + r.id + '.png', { type:'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files:[file] })) return await navigator.share({ files:[file], title:'Signed acknowledgment ' + r.id }); } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); };
 $('lockF').addEventListener('submit', async e => { e.preventDefault(); let ok = false; try { ok = await sha($('lockK').value.trim()) === STUDIO_HASH; } catch (x) {} if (!ok) { $('lockM').textContent = 'That key did not match.'; return; } try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (x) {} location.reload(); });
 $('expB').onclick = exportPack; $('impB').onclick = () => $('fZip').click(); $('fZip').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; f && importPack(f); });
 $('songs').addEventListener('click', e => { const b = e.target.closest('.kp-song'); if (!b) return; const s = songs.find(x => x.id === b.dataset.id); s && s !== cur && selectSong(s); });
@@ -1135,6 +1240,7 @@ $('view').addEventListener('scroll', () => { if ($('view').scrollTop) $('view').
   if (!STUDIO && !FORCE_ARTIST && songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); }
   await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
   if (!STUDIO && !songs.length) { $('lock').hidden = false; document.title = 'Private'; return; }
+  showAck();
   if (SONGQ && !want) say(STUDIO ? 'That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.' : 'That song is not available yet.', 1);
   else if (STUDIO && !pack.name && !songs.length) openPack();
 })();
