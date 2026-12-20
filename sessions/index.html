@@ -422,7 +422,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
   <div class="djp-eyebrow" style="color:#00E5FF" id="ackE">Private artist session</div>
   <h2>Before you start</h2>
   <p id="ackI" style="font-size:14px;color:#C9CDDA"></p>
-  <h3>How to practice this record</h3><ol id="ackP"></ol>
+  <h3>Rehearsal</h3><ol id="ackP"></ol>
   <h3>This record is confidential</h3><ul id="ackC"></ul>
   <p class="ack-r" id="ackR"></p>
   <label>Type your full name<input type="text" id="ackN" autocomplete="name"></label>
@@ -459,31 +459,31 @@ const VERS = [{id:'main',tag:'MAIN',label:'With vocals · learn it'},{id:'inst',
 const playIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
 const pauseIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>';
 
-/* Studio vs artist view. Links that get sent out open in artist view: play, perform and download only.
-   The building tools show only on a device that was unlocked once with the studio key (or when the page is opened from a file). */
+/* Studio vs artist view. A pack link ALWAYS opens the artist view, on every device, the builder's included: sign-off first, then play and perform only.
+   The building tools show only when the address itself asks for the studio (&studio=on) AND this device was unlocked once with the studio key
+   (or holds uploaded songs, or the page is opened from a file). So the link that gets sent out can never show the tools. */
 const STUDIO_HASH = '75a7edca1a87d45b4d3fdf49247cbd04bd3948814c40f1ecf252461b8d2e6389';
 let STUDIO = location.protocol === 'file:', FORCE_ARTIST = false;
-// ?as=artist: the real artist experience on a studio device, for testing. Only the published pack shows, nothing is saved into the studio's own copy, and signing counts and is logged.
-const AS_ARTIST = new URLSearchParams(location.search).get('as') === 'artist';
+const WANT_STUDIO = location.protocol === 'file:' || (p0 => p0.has('studio') && p0.get('studio') !== 'off')(new URLSearchParams(location.search));
+const withStudio = u => STUDIO && location.protocol !== 'file:' ? u + (u.includes('?') ? '&' : '?') + 'studio=on' : u; // keeps the studio open while moving around inside it
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
 async function initMode() {
   const p = new URLSearchParams(location.search), k = p.get('studio'); let ok = false;
   try { ok = localStorage.getItem('ap-studio') === STUDIO_HASH; } catch (e) {}
-  if (k) { try { if (k === 'off') { ok = false; localStorage.removeItem('ap-studio'); } else if (await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {} p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
+  if (k) { try { if (k === 'off') { ok = false; localStorage.removeItem('ap-studio'); } else if (k !== 'on' && await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {}
+    if (k !== 'on') { if (ok && k !== 'off') p.set('studio', 'on'); else p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} } } // the key never stays in the address
   FORCE_ARTIST = p.get('view') === 'artist';
-  setStudio((STUDIO || ok) && !FORCE_ARTIST && !AS_ARTIST);
+  setStudio((STUDIO || (WANT_STUDIO && ok)) && !FORCE_ARTIST);
 }
 let pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] };
 /* ── artist acknowledgment: the first thing an artist sees. Nothing plays until they type their name and agree. ── */
 const DEF_RIGHTS = 'Mr.RunItBack x Cold Boy Winter & Savage Life Entertainment | UANDI AI LLC';
 const DEF_PRACTICE = [
-  'Listen first. Play MAIN all the way through with the lyrics at least three times before you sing.',
-  'Learn it in sections. Use LOOP SECTION on one part at a time, and slow it down with SPEED until every word is clean.',
-  'Sing with the guide. Stay on MAIN until your words, timing and breaths match the guide vocal.',
-  'Then perform it. Switch to INST and run the whole record start to finish with no guide vocal.',
-  'Check yourself. Use the VOCAL COACH with headphones and re-run the lines it flags.',
-  'Practice every day until you can perform the full record on INST without stopping.' ];
+  'Rehearse this record every day.',
+  'Keep working the track until your performance is perfect.',
+  'Your progress will be tracked and verified by the label.'
+];
 const CONFIDENTIAL = [
   'This record is unreleased. This link is for you alone, for learning and practicing it.',
   'Do not share, forward or post this link, the music, the lyrics or the artwork.',
@@ -510,7 +510,7 @@ const AGREE = 'I received this link, I have read everything above, and I agree t
 // a link that opens the signed copy on its own page (nothing else from the pack is shown there)
 function signedLink(r) { if (!r.st) return ''; return location.origin + location.pathname + '?a=' + encodeURIComponent(r.pack || ART) + '#signed=' + b64u.enc({ i:r.id, n:r.name, t:r.at, z:r.tz, v:r.v, a:r.artist, g:r.songs, s:r.st }); }
 // the whole acknowledgment as plain text, exactly as it was worded when it was signed
-function ackText(r) { const L = signedLink(r); return ['SIGNED ACKNOWLEDGMENT', 'Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'HOW TO PRACTICE THIS RECORD'].concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
+function ackText(r) { const L = signedLink(r); return ['SIGNED ACKNOWLEDGMENT', 'Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'REHEARSAL'].concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
 const ackReady = () => $('ackN').value.trim().length >= 2 && $('ackK').checked && sig.len > .35;
 function showAck() { // artist view only; a preview from the studio always shows it and never records it
   const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
@@ -536,9 +536,9 @@ const DBN = 'artist-pack:' + location.pathname.replace(/index\.html$/, '') + (AR
 let dbp = null;
 function db() { return dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('songs', {keyPath:'id'}); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
 async function tx(store, modeRW, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(store, modeRW ? 'readwrite' : 'readonly'); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); }
-const savePack = () => AS_ARTIST ? Promise.resolve() : tx('kv', 1, s => s.put(pack, 'pack')).catch(e => say('Could not save on this device: ' + e.message, 1));
+const savePack = () => !STUDIO ? Promise.resolve() : tx('kv', 1, s => s.put(pack, 'pack')).catch(e => say('Could not save on this device: ' + e.message, 1));
 const clean = s => { const o = Object.assign({}, s); delete o.hosted; return o; };
-const saveSong = s => { if (AS_ARTIST) return Promise.resolve(); s.local = true; if (STUDIO) s.edited = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
+const saveSong = s => { if (!STUDIO) return Promise.resolve(); s.local = true; if (STUDIO) s.edited = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
 let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => cur && saveSong(cur), 400); };
 
 /* ── assets: {blob,name} on this device or {url,name} when hosted in the pack folder ── */
@@ -718,7 +718,7 @@ audio.addEventListener('pause', ui); audio.addEventListener('durationchange', ui
 audio.addEventListener('ended', () => { ui(); if (coach.on) coachStop(); if (mode === 'tap') tapFinish(); });
 function selectSong(s, keep) {
   if (coach.on) coachStop(true); setMode('play'); audio.pause(); cur = s; loopLine = null;
-  if (location.protocol !== 'file:') try { history.replaceState(null, '', linkFor(s) + (AS_ARTIST ? '&as=artist' : '')); } catch (e) {}
+  if (location.protocol !== 'file:') try { history.replaceState(null, '', withStudio(linkFor(s))); } catch (e) {}
   for (const u of wavs.values()) Promise.resolve(u).then(x => { if (String(x).startsWith('blob:')) URL.revokeObjectURL(x); }); wavs.clear();
   ver = null; render(); if (s) { const first = s.versions.find(v => v.id === 'main') || s.versions[0]; load(first, 0, false).then(() => { if (cur === s) s.versions.forEach(v => v !== first && v.blob && playURL(v)); }); if (!keep) say(''); }
 }
@@ -1189,7 +1189,7 @@ $('tapBig').onclick = tap; $('tapDone').onclick = tapFinish;
 $('addB').onclick = () => { if (!pack.name) { openPack(); say('Name the artist first, then add the song.'); } else openSong(null); };
 $('songB').onclick = () => openSong(cur); $('packB').onclick = openPack;
 $('covB').onclick = $('cover').onclick = () => { if (!STUDIO) return; cur ? $('fCov').click() : openPack(); }; $('proB').onclick = () => $('fPro').click();
-$('newB').onclick = () => { if (!STUDIO) return; const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = location.pathname + '?a=' + slug(n); };
+$('newB').onclick = () => { if (!STUDIO) return; const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = withStudio(location.pathname + '?a=' + slug(n)); };
 $('linkB').onclick = async () => { const u = linkFor(cur), note = STUDIO && cur && cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : ''; try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
 // one artist, one link: move a pack that was built at the bare address to ?a=artist-name (copy first, check it, then clear the old place)
 async function movePack() {
@@ -1199,7 +1199,7 @@ async function movePack() {
     await new Promise((res, rej) => { const t = d2.transaction(['kv', 'songs'], 'readwrite'); t.objectStore('kv').put(pack, 'pack'); local.forEach(x => t.objectStore('songs').put(x)); t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); });
     const have = await new Promise(res => { const q = d2.transaction('songs').objectStore('songs').getAllKeys(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); });
     if (!local.every(x => have.includes(x.id))) throw new Error('the copy did not complete, so nothing was moved');
-    await tx('songs', 1, st => st.clear()); await tx('kv', 1, st => st.delete('pack')); d2.close(); location.href = location.pathname + '?a=' + to;
+    await tx('songs', 1, st => st.clear()); await tx('kv', 1, st => st.delete('pack')); d2.close(); location.href = withStudio(location.pathname + '?a=' + to);
   } catch (e) { say('Could not move the pack: ' + (e && e.message || e), 1); }
 }
 $('moveB').onclick = movePack;
@@ -1219,7 +1219,7 @@ $('ack').addEventListener('close', () => { const name = $('ackN').value.trim(), 
 function receiptPNG(r, note) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
   const wrap = (t, font, lh, indent) => { g.font = font; let ln = ''; for (const w of t.split(' ')) { if (g.measureText(ln + w).width > W - 140 - (indent || 0) && ln) { lines.push([ln.trim(), font, lh, indent || 0]); ln = ''; } ln += w + ' '; } lines.push([ln.trim(), font, lh, indent || 0]); };
   wrap('SIGNED ACKNOWLEDGMENT', 'bold 46px Arial', 70); wrap('Private artist session' + (r.artist ? ' · ' + r.artist : ''), '28px Arial', 44); wrap('Record(s): ' + (r.songs || '-'), '28px Arial', 44); lines.push(['', '', 22, 0]);
-  wrap('HOW TO PRACTICE THIS RECORD', 'bold 26px Arial', 44); practiceList().forEach((t, i) => wrap((i + 1) + '. ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
+  wrap('REHEARSAL', 'bold 26px Arial', 44); practiceList().forEach((t, i) => wrap((i + 1) + '. ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('THIS RECORD IS CONFIDENTIAL', 'bold 26px Arial', 44); CONFIDENTIAL.forEach(t => wrap('• ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('All rights reserved. ' + rightsLine(), 'bold 25px Arial', 38); lines.push(['', '', 22, 0]);
   wrap('Signed by: ' + r.name, 'bold 30px Arial', 46); wrap('Date and time: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + '  ·  ' + r.iso, '24px Arial', 36); wrap('Receipt: ' + r.id + '  ·  terms version ' + r.v, '24px Arial', 36); if (note) wrap(note, 'italic 22px Arial', 34);
@@ -1230,7 +1230,7 @@ $('rcpB').onclick = () => { const r = lastAck; if (!r) return; $('rcpS').textCon
 $('rcpSend').onclick = async () => { const r = lastAck; if (!r) return; const blob = await receiptPNG(r), file = new File([blob], 'signed-acknowledgment-' + r.id + '.png', { type:'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files:[file] })) return await navigator.share({ files:[file], title:'Signed acknowledgment ' + r.id }); } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); };
-$('lockF').addEventListener('submit', async e => { e.preventDefault(); let ok = false; try { ok = await sha($('lockK').value.trim()) === STUDIO_HASH; } catch (x) {} if (!ok) { $('lockM').textContent = 'That key did not match.'; return; } try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (x) {} location.reload(); });
+$('lockF').addEventListener('submit', async e => { e.preventDefault(); let ok = false; try { ok = await sha($('lockK').value.trim()) === STUDIO_HASH; } catch (x) {} if (!ok) { $('lockM').textContent = 'That key did not match.'; return; } try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (x) {} const u = new URL(location.href); u.searchParams.set('studio', 'on'); location.href = u.toString(); });
 $('expB').onclick = exportPack; $('impB').onclick = () => $('fZip').click(); $('fZip').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; f && importPack(f); });
 $('songs').addEventListener('click', e => { const b = e.target.closest('.kp-song'); if (!b) return; const s = songs.find(x => x.id === b.dataset.id); s && s !== cur && selectSong(s); });
 $('lines').addEventListener('click', e => { const p = e.target.closest('.ln'); if (!p || !timed(cur) || mode !== 'play') return; seekTo(cur.lyrics[+p.dataset.i].t + (cur.offset || 0)); });
@@ -1260,9 +1260,10 @@ async function signedView(t) { // opened from the logged entry: shows the signed
 (async function boot() {
   if (location.hash.startsWith('#signed=')) return signedView(location.hash.slice(8));
   await initMode();
-  try { if (AS_ARTIST) throw 0; const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { if (!AS_ARTIST) say('This browser is blocking storage, so songs will not be remembered here.', 1); }
-  // a device that already holds uploaded songs is the builder's own: keep its tools without asking for the key
-  if (!STUDIO && !FORCE_ARTIST && !AS_ARTIST && songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); }
+  const mine = STUDIO || (WANT_STUDIO && !FORCE_ARTIST); // only the studio reads the copy kept on this device
+  if (mine) { try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); } }
+  // a device that already holds uploaded songs is the builder's own: the studio opens there without asking for the key
+  if (mine && !STUDIO) { if (songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); } else { songs = []; pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] }; } }
   await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
   if (!STUDIO && !songs.length) { $('lock').hidden = false; document.title = 'Private'; return; }
   showAck();
