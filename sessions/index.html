@@ -497,7 +497,7 @@ const WANT_STUDIO = location.protocol === 'file:' || (p0 => p0.has('studio') && 
 const withStudio = u => STUDIO && location.protocol !== 'file:' ? u + (u.includes('?') ? '&' : '?') + 'studio=on' : u; // keeps the studio open while moving around inside it
 // The Google gate (Apps Script web app) behind private invitation links (?i=…). Empty = not connected yet.
 const GATE_URL = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('gate')) || 'https://script.google.com/macros/s/AKfycbzbKaaTqI1RFZRRqVWzttsaL2khKSqkDZArHohaF1412BvWs6Fn8CNBZ4y3PDQUzwwC/exec';
-const INVITE = new URLSearchParams(location.search).get('i') || '', SECURE = !!INVITE;
+let INVITE = new URLSearchParams(location.search).get('i') || '', SECURE = !!INVITE;
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
 async function initMode() {
@@ -1223,7 +1223,7 @@ $('addB').onclick = () => { if (!pack.name) { openPack(); say('Name the artist f
 $('songB').onclick = () => openSong(cur); $('packB').onclick = openPack;
 $('covB').onclick = $('cover').onclick = () => { if (!STUDIO) return; cur ? $('fCov').click() : openPack(); }; $('proB').onclick = () => $('fPro').click();
 $('newB').onclick = () => { if (!STUDIO) return; const n = prompt('Artist name for the new pack:'); if (!n || !n.trim()) return; location.href = withStudio(location.pathname + '?a=' + slug(n)); };
-$('linkB').onclick = async () => { const u = linkFor(cur), note = STUDIO && cur && cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : ''; try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
+$('linkB').onclick = async () => { const u = linkFor(cur), note = STUDIO && cur && cur.local ? ' This song is only on this device so far: the artist sees it at that link once the pack is published.' : (STUDIO && cur && GATE_URL && !cur.secureToken ? ' NO AGREEMENT ON THIS LINK YET: open CONTRACTS & ACCESS and SECURE-PUBLISH this song so the link opens with the agreement.' : ''); try { await navigator.clipboard.writeText(u); say((cur ? 'Link to "' + cur.title + '" copied: ' : 'Pack link copied: ') + u + note, !!note); } catch (e) { say('Link: ' + u + note, !!note); } };
 // one artist, one link: move a pack that was built at the bare address to ?a=artist-name (copy first, check it, then clear the old place)
 async function movePack() {
   const to = slug(pack.name), local = songs.filter(x => x.local).map(clean); if (!STUDIO || ART || !pack.name || !local.length) return;
@@ -1302,6 +1302,10 @@ function padOn(cv, changed) { const p = { strokes:[], len:0, cur:null }, pt = e 
   cv.addEventListener('pointermove', e => { if (!p.cur) return; const a = pt(e), q = p.cur[p.cur.length - 1]; p.len += Math.hypot(a[0] - q[0], (a[1] - q[1]) * .36); p.cur.push(a); paint(); changed(); });
   const up = () => { p.cur = null; changed(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); p.clear = () => { p.strokes = []; p.len = 0; paint(); changed(); }; return p; }
 const gdate = ms => new Date(ms).toLocaleString();
+function gateUse(t) { INVITE = t; SECURE = true; G.token = t; G.key = 'ap-gs:' + t; }
+// the standard: a pack link whose song has an agreement gate opens through it, never around it
+async function packLinks() { if (!GATE_URL || !ART) return {}; try { const r = await Promise.race([gateCall('pack.open', { a:ART }), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), 9000))]); return r.songs || {}; } catch (e) { return {}; } }
+const packPick = (m, q) => q ? (m[q] || (Object.keys(m).filter(k => ('-' + k + '-').includes('-' + q + '-')).map(k => m[k])[0]) || '') : '';
 async function gateStart() { document.body.classList.add('secure'); document.title = 'Private performance invitation'; try { G.session = localStorage.getItem(G.key) || ''; } catch (e) {}
   gshow('<span class="g-eb">Private performance invitation</span><h2>Opening…</h2><p id="gateM"></p>'); await gateRefresh(); }
 async function gateRefresh() { try { G.info = await gateCall('invite.open', { token:G.token, session:G.session }); } catch (e) { return gshow('<span class="g-eb">Private</span><h2>Not available</h2><p>' + esc(gmsg(e)) + '</p>'); } G.info.authed ? gateRoute(G.info) : gateCode(false); }
@@ -1389,7 +1393,8 @@ async function accPublish() { const s = cur, st = ADM.st; if (!s) return say('Op
     const pic = a => a ? { name:a.name, w:a.w, h:a.h } : null;
     await admCall('admin.song.manifest', { songId:id, title:s.title, manifest:{ v:1, pack:{ by:pack.by, label:pack.label, rights:pack.rights || '' }, song:{ id:s.id, title:s.title, bpm:s.bpm, key:s.key, offset:s.offset || 0, created:s.created, lyrics:s.lyrics, sync:s.sync, approved:true, versions:s.versions.map(x => ({ id:x.id, name:x.name, duration:x.duration, peaks:x.peaks })), cover:pic(s.cover), tiktok:pic(s.tiktok) } } });
     Object.assign(s, { secureId:id, secureToken:token, secureInstr:v.instructions, secureReq:v.requirements, secureProd:v.producer }); await saveSong(s); prog(null); await accLoad();
-    const l = inviteLink(token); try { await navigator.clipboard.writeText(l); } catch (e) {} say('Published as ' + id + '. Invitation link copied: ' + l);
+    let l = inviteLink(token), std = false; if (ART) { try { await admCall('pack.link', { a:ART, s:slug(s.title), token }); l = linkFor(s); std = true; } catch (e) {} }
+    try { await navigator.clipboard.writeText(l); } catch (e) {} say('Published as ' + id + (std ? '. The pack link now opens with the agreement and this song\'s acceptance. Copied: ' : '. Invitation link copied: ') + l);
   } catch (e) { prog(null); say('Could not publish: ' + (GMSG[e.code] || e.code || e.message), 1); } }
 $('accB').onclick = accOpen; $('accBody').onclick = e => { const b = e.target.closest('[data-act]'); if (b) accDo(b.dataset.act, b.dataset.id, b.dataset.x); };
 
@@ -1405,11 +1410,15 @@ async function signedView(t) { // opened from the logged entry: shows the signed
   if (location.hash.startsWith('#signed=')) return signedView(location.hash.slice(8));
   if (INVITE) { setStudio(false); return gateStart(); } // private invitation: nothing loads until the gate says so
   await initMode();
+  let prot = {};
+  if (!STUDIO && !WANT_STUDIO && !FORCE_ARTIST && ART && location.protocol !== 'file:') { prot = await packLinks(); const t = packPick(prot, SONGQ); if (t) { gateUse(t); setStudio(false); return gateStart(); } }
   const mine = STUDIO || (WANT_STUDIO && !FORCE_ARTIST); // only the studio reads the copy kept on this device
   if (mine) { try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); } }
   // a device that already holds uploaded songs is the builder's own: the studio opens there without asking for the key
   if (mine && !STUDIO) { if (songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); } else { songs = []; pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] }; } }
-  await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
+  await loadHosted();
+  if (!SONGQ && Object.keys(prot).length) { const k = songs[0] ? slug(songs[0].title) : Object.keys(prot)[0]; if (prot[k]) { location.replace(location.pathname + '?a=' + ART + '&s=' + k); return; } }
+  const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
   if (!STUDIO && !songs.length) { $('lock').hidden = false; document.title = 'Private'; return; }
   showAck();
   if (SONGQ && !want) say(STUDIO ? 'That song is not on this device yet. It shows here once it is published to ' + (pack.name ? pack.name + '\'s' : 'this') + ' pack.' : 'That song is not available yet.', 1);
