@@ -496,7 +496,7 @@ let STUDIO = location.protocol === 'file:', FORCE_ARTIST = false;
 const WANT_STUDIO = location.protocol === 'file:' || (p0 => p0.has('studio') && p0.get('studio') !== 'off')(new URLSearchParams(location.search));
 const withStudio = u => STUDIO && location.protocol !== 'file:' ? u + (u.includes('?') ? '&' : '?') + 'studio=on' : u; // keeps the studio open while moving around inside it
 // The Google gate (Apps Script web app) behind private invitation links (?i=…). Empty = not connected yet.
-const GATE_URL = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('gate')) || '';
+const GATE_URL = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('gate')) || 'https://script.google.com/macros/s/AKfycbzbKaaTqI1RFZRRqVWzttsaL2khKSqkDZArHohaF1412BvWs6Fn8CNBZ4y3PDQUzwwC/exec';
 const INVITE = new URLSearchParams(location.search).get('i') || '', SECURE = !!INVITE;
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
