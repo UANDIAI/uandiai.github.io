@@ -468,7 +468,7 @@ const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', 
 async function initMode() {
   const p = new URLSearchParams(location.search), k = p.get('studio'); let ok = false;
   try { ok = localStorage.getItem('ap-studio') === STUDIO_HASH; } catch (e) {}
-  if (k) { try { if (await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {} p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
+  if (k) { try { if (k === 'off') { ok = false; localStorage.removeItem('ap-studio'); } else if (await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {} p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
   FORCE_ARTIST = p.get('view') === 'artist';
   setStudio((STUDIO || ok) && !FORCE_ARTIST);
 }
