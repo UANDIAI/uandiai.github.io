@@ -463,6 +463,8 @@ const pauseIco = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true
    The building tools show only on a device that was unlocked once with the studio key (or when the page is opened from a file). */
 const STUDIO_HASH = '75a7edca1a87d45b4d3fdf49247cbd04bd3948814c40f1ecf252461b8d2e6389';
 let STUDIO = location.protocol === 'file:', FORCE_ARTIST = false;
+// ?as=artist: the real artist experience on a studio device, for testing. Only the published pack shows, nothing is saved into the studio's own copy, and signing counts and is logged.
+const AS_ARTIST = new URLSearchParams(location.search).get('as') === 'artist';
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
 async function initMode() {
@@ -470,7 +472,7 @@ async function initMode() {
   try { ok = localStorage.getItem('ap-studio') === STUDIO_HASH; } catch (e) {}
   if (k) { try { if (k === 'off') { ok = false; localStorage.removeItem('ap-studio'); } else if (await sha(k) === STUDIO_HASH) { ok = true; localStorage.setItem('ap-studio', STUDIO_HASH); } } catch (e) {} p.delete('studio'); try { history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
   FORCE_ARTIST = p.get('view') === 'artist';
-  setStudio((STUDIO || ok) && !FORCE_ARTIST);
+  setStudio((STUDIO || ok) && !FORCE_ARTIST && !AS_ARTIST);
 }
 let pack = { name:'', by:'Mr.RunItBack', label:'', art:null, promo:[] };
 /* ── artist acknowledgment: the first thing an artist sees. Nothing plays until they type their name and agree. ── */
@@ -534,9 +536,9 @@ const DBN = 'artist-pack:' + location.pathname.replace(/index\.html$/, '') + (AR
 let dbp = null;
 function db() { return dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('songs', {keyPath:'id'}); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
 async function tx(store, modeRW, fn) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction(store, modeRW ? 'readwrite' : 'readonly'); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); }
-const savePack = () => tx('kv', 1, s => s.put(pack, 'pack')).catch(e => say('Could not save on this device: ' + e.message, 1));
+const savePack = () => AS_ARTIST ? Promise.resolve() : tx('kv', 1, s => s.put(pack, 'pack')).catch(e => say('Could not save on this device: ' + e.message, 1));
 const clean = s => { const o = Object.assign({}, s); delete o.hosted; return o; };
-const saveSong = s => { s.local = true; if (STUDIO) s.edited = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
+const saveSong = s => { if (AS_ARTIST) return Promise.resolve(); s.local = true; if (STUDIO) s.edited = true; return tx('songs', 1, st => st.put(clean(s))).catch(e => say('Could not save on this device: ' + e.message, 1)); };
 let saveT = 0; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(() => cur && saveSong(cur), 400); };
 
 /* ── assets: {blob,name} on this device or {url,name} when hosted in the pack folder ── */
@@ -716,7 +718,7 @@ audio.addEventListener('pause', ui); audio.addEventListener('durationchange', ui
 audio.addEventListener('ended', () => { ui(); if (coach.on) coachStop(); if (mode === 'tap') tapFinish(); });
 function selectSong(s, keep) {
   if (coach.on) coachStop(true); setMode('play'); audio.pause(); cur = s; loopLine = null;
-  if (location.protocol !== 'file:') try { history.replaceState(null, '', linkFor(s)); } catch (e) {}
+  if (location.protocol !== 'file:') try { history.replaceState(null, '', linkFor(s) + (AS_ARTIST ? '&as=artist' : '')); } catch (e) {}
   for (const u of wavs.values()) Promise.resolve(u).then(x => { if (String(x).startsWith('blob:')) URL.revokeObjectURL(x); }); wavs.clear();
   ver = null; render(); if (s) { const first = s.versions.find(v => v.id === 'main') || s.versions[0]; load(first, 0, false).then(() => { if (cur === s) s.versions.forEach(v => v !== first && v.blob && playURL(v)); }); if (!keep) say(''); }
 }
@@ -1258,9 +1260,9 @@ async function signedView(t) { // opened from the logged entry: shows the signed
 (async function boot() {
   if (location.hash.startsWith('#signed=')) return signedView(location.hash.slice(8));
   await initMode();
-  try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); }
+  try { if (AS_ARTIST) throw 0; const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { if (!AS_ARTIST) say('This browser is blocking storage, so songs will not be remembered here.', 1); }
   // a device that already holds uploaded songs is the builder's own: keep its tools without asking for the key
-  if (!STUDIO && !FORCE_ARTIST && songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); }
+  if (!STUDIO && !FORCE_ARTIST && !AS_ARTIST && songs.some(s => s.versions.some(v => v.blob))) { try { localStorage.setItem('ap-studio', STUDIO_HASH); } catch (e) {} setStudio(true); }
   await loadHosted(); const want = SONGQ && (songs.find(s => slug(s.title) === SONGQ || s.id === SONGQ) || songs.find(s => ('-' + slug(s.title) + '-').includes('-' + SONGQ + '-'))); selectSong(want || songs[0] || null, true);
   if (!STUDIO && !songs.length) { $('lock').hidden = false; document.title = 'Private'; return; }
   showAck();
