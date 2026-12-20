@@ -238,6 +238,9 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 .ack-pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-radius:10px}
 .ack-pad i{position:absolute;left:12px;bottom:8px;font:normal 10px "JetBrains Mono",monospace;letter-spacing:.14em;color:#5E6579;pointer-events:none}
 .ack-pad button{position:absolute;right:8px;top:8px}
+#sv{position:fixed;inset:0;z-index:90;background:#07080C;overflow:auto;padding:18px 12px 40px;text-align:center}
+#sv p{font:12px "JetBrains Mono",ui-monospace,monospace;color:#C9CEDC;margin:0 0 12px;overflow-wrap:anywhere}
+#sv img{display:block;width:min(720px,100%);margin:14px auto 0;border-radius:8px;background:#fff;pointer-events:auto}
 #rcp{width:min(520px,calc(100vw - 20px))}
 #rcp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0 0 12px;font-size:13.5px}
 #rcp dt{font:10.5px "JetBrains Mono",monospace;letter-spacing:.1em;color:#8A91A6;text-transform:uppercase;padding-top:2px}
@@ -428,6 +431,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
   <label class="ack-ck"><input type="checkbox" id="ackK"><span>I received this link, I have read everything above, and I agree to it. My typed name and signature above are my signature on this acknowledgment.</span></label>
   <div class="act"><button class="djp-sm hot" value="ok" id="ackOk" disabled>SIGN · START PRACTICING</button></div>
 </form></dialog>
+<div id="sv" hidden><div><p id="svM">Opening the signed copy…</p><button class="djp-sm go" id="svS" hidden>SAVE THIS COPY ↓</button><img id="svI" alt="Signed acknowledgment"></div></div>
 <dialog id="rcp"><form method="dialog">
   <h2>Signed acknowledgment</h2><p id="rcpS"></p>
   <dl id="rcpD"></dl><img id="rcpI" alt="Signature">
@@ -494,7 +498,18 @@ let lastAck = null;
 // signature pad: strokes are kept as points so the saved image is always black ink on white, whatever the screen looks like
 const sig = { strokes:[], cur:null, len:0 };
 function sigPaint() { const cv = $('ackSig'), g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; for (const st of sig.strokes) { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0] * cv.width, p[1] * cv.height) : g.moveTo(p[0] * cv.width, p[1] * cv.height)); if (st.length === 1) g.lineTo(st[0][0] * cv.width + .1, st[0][1] * cv.height); g.stroke(); } }
-function sigImage(w) { w = w || 480; const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 170 / 480); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = '#000'; g.lineWidth = 2.4 * w / 480; g.lineCap = g.lineJoin = 'round'; for (const st of sig.strokes) { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0] * c.width, p[1] * c.height) : g.moveTo(p[0] * c.width, p[1] * c.height)); g.stroke(); } const u = c.toDataURL('image/png'); return u.length > 40000 && w > 240 ? sigImage(Math.round(w * .7)) : u; }
+function sigImage(w, strokes) { w = w || 480; strokes = strokes || sig.strokes; const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 170 / 480); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = '#000'; g.lineWidth = 2.4 * w / 480; g.lineCap = g.lineJoin = 'round'; for (const st of strokes) { g.beginPath(); st.forEach((p, i) => i ? g.lineTo(p[0] * c.width, p[1] * c.height) : g.moveTo(p[0] * c.width, p[1] * c.height)); g.stroke(); } const u = c.toDataURL('image/png'); return u.length > 40000 && w > 240 ? sigImage(Math.round(w * .7), strokes) : u; }
+// the drawn signature packed small enough to travel inside a link: two characters per coordinate, strokes split by dots
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function sigPack(strokes) { const q = v => { const n = Math.max(0, Math.min(4095, Math.round(v * 4095))); return B64[n >> 6] + B64[n & 63]; };
+  return strokes.map(st => { const keep = []; st.forEach((p, i) => { const k = keep[keep.length - 1]; if (!k || i === st.length - 1 || Math.hypot(p[0] - k[0], (p[1] - k[1]) * .36) > .004) keep.push(p); }); return keep.map(p => q(p[0]) + q(p[1])).join(''); }).join('.'); }
+function sigUnpack(t) { const d = c => B64.indexOf(c); return String(t || '').split('.').filter(Boolean).map(x => { const st = []; for (let i = 0; i + 3 < x.length; i += 4) st.push([(d(x[i]) * 64 + d(x[i + 1])) / 4095, (d(x[i + 2]) * 64 + d(x[i + 3])) / 4095]); return st; }); }
+const b64u = { enc: o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))) };
+const AGREE = 'I received this link, I have read everything above, and I agree to it. My typed name and signature above are my signature on this acknowledgment.';
+// a link that opens the signed copy on its own page (nothing else from the pack is shown there)
+function signedLink(r) { if (!r.st) return ''; return location.origin + location.pathname + '?a=' + encodeURIComponent(r.pack || ART) + '#signed=' + b64u.enc({ i:r.id, n:r.name, t:r.at, z:r.tz, v:r.v, a:r.artist, g:r.songs, s:r.st }); }
+// the whole acknowledgment as plain text, exactly as it was worded when it was signed
+function ackText(r) { const L = signedLink(r); return ['SIGNED ACKNOWLEDGMENT', 'Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'HOW TO PRACTICE THIS RECORD'].concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
 const ackReady = () => $('ackN').value.trim().length >= 2 && $('ackK').checked && sig.len > .35;
 function showAck() { // artist view only; a preview from the studio always shows it and never records it
   const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
@@ -506,7 +521,7 @@ function showAck() { // artist view only; a preview from the studio always shows
 }
 // send the signed record to the log; anything that could not be sent is kept and retried on the next visit
 function ackFlush() { if (!ACK_LOG.action) return; const a = ackState(), r = a.got; if (!r || r.sent) return; const f = ACK_LOG.fields, fd = new URLSearchParams();
-  const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v); put('device', r.ua || ''); put('sig', r.sig || '');
+  const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v); put('device', r.ua || ''); put('sig', r.text || ackText(r));
   fetch(ACK_LOG.action, { method:'POST', mode:'no-cors', body:fd, keepalive:true }).then(() => { r.sent = Date.now(); try { localStorage.setItem(a.key, JSON.stringify(r)); } catch (e) {} }).catch(() => {}); }
 let songs = [], cur = null, ver = null, sync = true, loopOn = false, mode = 'play';
 const audio = new Audio(); audio.preload = 'auto';
@@ -1197,16 +1212,16 @@ $('viewB').onclick = () => { const u = linkFor(cur); window.open(u + (u.includes
 $('ack').addEventListener('cancel', e => e.preventDefault()); // no escaping it with the keyboard
 $('ack').addEventListener('close', () => { const name = $('ackN').value.trim(), a = ackState();
   if ($('ack').returnValue !== 'ok' || !ackReady()) return showAck();
-  const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage() };
+  const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage(), st:sigPack(sig.strokes) }; rec.text = ackText(rec);
   if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); } ackLine(rec); say('Signed. Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
 // the signer's own copy, and a way to send it on
-function receiptPNG(r) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
+function receiptPNG(r, note) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
   const wrap = (t, font, lh, indent) => { g.font = font; let ln = ''; for (const w of t.split(' ')) { if (g.measureText(ln + w).width > W - 140 - (indent || 0) && ln) { lines.push([ln.trim(), font, lh, indent || 0]); ln = ''; } ln += w + ' '; } lines.push([ln.trim(), font, lh, indent || 0]); };
   wrap('SIGNED ACKNOWLEDGMENT', 'bold 46px Arial', 70); wrap('Private artist session' + (r.artist ? ' · ' + r.artist : ''), '28px Arial', 44); wrap('Record(s): ' + (r.songs || '-'), '28px Arial', 44); lines.push(['', '', 22, 0]);
   wrap('HOW TO PRACTICE THIS RECORD', 'bold 26px Arial', 44); practiceList().forEach((t, i) => wrap((i + 1) + '. ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('THIS RECORD IS CONFIDENTIAL', 'bold 26px Arial', 44); CONFIDENTIAL.forEach(t => wrap('• ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('All rights reserved. ' + rightsLine(), 'bold 25px Arial', 38); lines.push(['', '', 22, 0]);
-  wrap('Signed by: ' + r.name, 'bold 30px Arial', 46); wrap('Date and time: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + '  ·  ' + r.iso, '24px Arial', 36); wrap('Receipt: ' + r.id + '  ·  terms version ' + r.v, '24px Arial', 36);
+  wrap('Signed by: ' + r.name, 'bold 30px Arial', 46); wrap('Date and time: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + '  ·  ' + r.iso, '24px Arial', 36); wrap('Receipt: ' + r.id + '  ·  terms version ' + r.v, '24px Arial', 36); if (note) wrap(note, 'italic 22px Arial', 34);
   const H = 70 + lines.reduce((n, l) => n + l[2], 0) + 300; c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'top'; let y = 70; for (const l of lines) { if (l[0]) { g.font = l[1]; g.fillText(l[0], 70 + l[3], y); } y += l[2]; }
   return new Promise(res => { const im = new Image(); im.onload = () => { g.strokeStyle = '#999'; g.strokeRect(70, y + 14, 600, 212); g.drawImage(im, 70, y + 14, 600, 212); c.toBlob(b => res(b), 'image/png'); }; im.onerror = () => c.toBlob(b => res(b), 'image/png'); im.src = r.sig; }); }
 $('rcpB').onclick = () => { const r = lastAck; if (!r) return; $('rcpS').textContent = r.sent ? 'Your signed copy. It has been logged with the rights holders.' : 'Your signed copy.';
@@ -1233,7 +1248,16 @@ new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('vie
 document.addEventListener('contextmenu', e => { if (!STUDIO) e.preventDefault(); }); document.addEventListener('dragstart', e => { if (!STUDIO) e.preventDefault(); }); // artist view: no save-as menu, no dragging pictures out
 $('view').addEventListener('scroll', () => { if ($('view').scrollTop) $('view').scrollTop = 0; }); // the lyric screen is positioned by the song, never by a stray scroll (find-in-page, a focus jump) new ResizeObserver(draw).observe(wave);
 
+async function signedView(t) { // opened from the logged entry: shows the signed copy and nothing else
+  const box = $('sv'); box.hidden = false; document.title = 'Signed acknowledgment'; let d; try { d = b64u.dec(t); } catch (e) { $('svM').textContent = 'This signed-copy link is incomplete. Copy the whole link from the logged entry.'; return; }
+  try { const r0 = await fetch(BASE + 'catalog.json', { cache:'no-store' }); if (r0.ok) { const cat = await r0.json(); if (cat.pack) pack = Object.assign({ promo:[] }, cat.pack); } } catch (e) {}
+  const r = { id:d.i, name:d.n, at:d.t, iso:new Date(d.t).toISOString(), tz:d.z, v:d.v, artist:d.a, songs:d.g, pack:ART, sig:sigImage(480, sigUnpack(d.s)) };
+  const same = ackState().v === r.v, blob = await receiptPNG(r, same ? '' : 'The wording of this pack has changed since this was signed. The exact wording that was signed is in the logged entry.');
+  $('svI').src = URL.createObjectURL(blob); $('svM').textContent = 'Signed by ' + r.name + ' · ' + new Date(r.at).toLocaleString() + ' · ' + r.id;
+  $('svS').hidden = false; $('svS').onclick = () => { const a = document.createElement('a'); a.href = $('svI').src; a.download = 'signed-acknowledgment-' + r.id + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
+}
 (async function boot() {
+  if (location.hash.startsWith('#signed=')) return signedView(location.hash.slice(8));
   await initMode();
   try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); }
   // a device that already holds uploaded songs is the builder's own: keep its tools without asking for the key
