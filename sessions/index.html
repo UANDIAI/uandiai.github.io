@@ -234,6 +234,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 #ack .ack-ck{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font:14px "Exo 2",sans-serif;color:#E8EBF4;cursor:pointer}
 #ack .ack-ck input{width:20px;height:20px;accent-color:#FFE600;flex:none;margin-top:1px}
 #ack .ack-ck input:disabled+span{opacity:.45}
+body.booting main{visibility:hidden}body.booting::before{content:'OPENING YOUR PRIVATE SESSION…';position:fixed;inset:0;display:grid;place-items:center;font:12px "JetBrains Mono",monospace;letter-spacing:.18em;color:#C9CDDA}
 #ack .ack-doc{max-height:min(46vh,380px);overflow:auto;outline:none;border:1px solid #3a3320;border-radius:10px;background:#07080d;padding:14px 16px;font-size:13.5px;line-height:1.55;color:#E8EBF4}
 #ack .ack-doc h4{font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;color:#fff;margin:14px 0 6px}#ack .ack-doc p{margin:0 0 8px}#ack .ack-doc .agr-n{color:var(--y)}
 #ack .ack-hint{font:11px "JetBrains Mono",monospace;letter-spacing:.06em;color:var(--y);margin:8px 0 0}
@@ -1427,7 +1428,7 @@ async function accPublish() { const s = cur, st = ADM.st; if (!s) return say('Op
 $('accB').onclick = accOpen; $('accBody').onclick = e => { const b = e.target.closest('[data-act]'); if (b) accDo(b.dataset.act, b.dataset.id, b.dataset.x); };
 
 async function signedView(t) { // opened from the logged entry: shows the signed copy and nothing else
-  const box = $('sv'); box.hidden = false; document.title = 'Signed acknowledgment'; let d; try { d = b64u.dec(t); } catch (e) { $('svM').textContent = 'This signed-copy link is incomplete. Copy the whole link from the logged entry.'; return; }
+  setStudio(false); const box = $('sv'); box.hidden = false; document.title = 'Signed acknowledgment'; let d; try { d = b64u.dec(t); } catch (e) { $('svM').textContent = 'This signed-copy link is incomplete. Copy the whole link from the logged entry.'; return; }
   try { const r0 = await fetch(BASE + 'catalog.json', { cache:'no-store' }); if (r0.ok) { const cat = await r0.json(); if (cat.pack) pack = Object.assign({ promo:[] }, cat.pack); } } catch (e) {}
   const r = { id:d.i, name:d.n, at:d.t, iso:new Date(d.t).toISOString(), tz:d.z, v:d.v, artist:d.a, songs:d.g, pack:ART, sig:sigImage(480, sigUnpack(d.s)) }; if (d.c && agrOn()) r.agr = { v:AGR.v };
   const same = ackState().v === r.v, blob = await receiptPNG(r, same ? '' : 'The wording of this pack has changed since this was signed. The exact wording that was signed is in the logged entry.');
@@ -1439,7 +1440,7 @@ async function signedView(t) { // opened from the logged entry: shows the signed
   if (INVITE) { setStudio(false); return gateStart(); } // private invitation: nothing loads until the gate says so
   await initMode();
   let prot = {};
-  if (!STUDIO && !WANT_STUDIO && !FORCE_ARTIST && ART && location.protocol !== 'file:') { prot = await packLinks(); const t = packPick(prot, SONGQ); if (t) { gateUse(t); setStudio(false); return gateStart(); } }
+  if (!STUDIO && !WANT_STUDIO && !FORCE_ARTIST && ART && location.protocol !== 'file:') { document.body.classList.add('booting'); prot = await packLinks(); document.body.classList.remove('booting'); const t = packPick(prot, SONGQ); if (t) { gateUse(t); setStudio(false); return gateStart(); } }
   const mine = STUDIO || (WANT_STUDIO && !FORCE_ARTIST); // only the studio reads the copy kept on this device
   if (mine) { try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); } }
   // a device that already holds uploaded songs is the builder's own: the studio opens there without asking for the key
