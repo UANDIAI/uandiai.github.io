@@ -233,6 +233,11 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 #ack .ack-r{font:11px "JetBrains Mono",monospace;letter-spacing:.06em;color:#C9CDDA;border-top:1px solid #232838;padding-top:12px;margin:16px 0 14px;line-height:1.6}
 #ack .ack-ck{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font:14px "Exo 2",sans-serif;color:#E8EBF4;cursor:pointer}
 #ack .ack-ck input{width:20px;height:20px;accent-color:#FFE600;flex:none;margin-top:1px}
+#ack .ack-ck input:disabled+span{opacity:.45}
+#ack .ack-doc{max-height:min(46vh,380px);overflow:auto;outline:none;border:1px solid #3a3320;border-radius:10px;background:#07080d;padding:14px 16px;font-size:13.5px;line-height:1.55;color:#E8EBF4}
+#ack .ack-doc h4{font:700 12px "JetBrains Mono",monospace;letter-spacing:.08em;color:#fff;margin:14px 0 6px}#ack .ack-doc p{margin:0 0 8px}#ack .ack-doc .agr-n{color:var(--y)}
+#ack .ack-hint{font:11px "JetBrains Mono",monospace;letter-spacing:.06em;color:var(--y);margin:8px 0 0}
+#ackX{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;border-top:1px solid #232838;padding-top:14px}#ackX[hidden]{display:none}
 #ackOk[disabled]{opacity:.4}
 .ack-pad{position:relative;border:1px dashed #5a5030;border-radius:10px;background:#07080C;margin-bottom:11px}
 .ack-pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-radius:10px}
@@ -402,6 +407,8 @@ body.secure #linkB,body.secure #packT{display:none}
   <label>Label or project line (optional)<input type="text" id="pkLabel" autocomplete="off"></label>
   <label>Artist / project artwork (JPG or PNG, optional)<input type="file" id="pkArt" accept="image/jpeg,image/png,image/webp"></label>
   <label>Rights line shown to the artist<input type="text" id="pkRights" autocomplete="off"></label>
+  <label>Contract · Section G · license fee or other consideration<textarea id="pkCons" spellcheck="true" style="min-height:70px;font-size:13.5px"></textarea></label>
+  <label>Contract · Section G · payment terms · both are needed for the contract to show in the artist pop-up<textarea id="pkPay" spellcheck="true" style="min-height:56px;font-size:13.5px"></textarea></label>
   <label>Practice steps the artist must acknowledge · one per line · empty = the standard steps<textarea id="pkPractice" spellcheck="true"></textarea></label>
   <div class="act"><button class="djp-sm" value="x">CANCEL</button><button class="djp-sm go" value="ok" id="pkOk">SAVE</button></div>
 </form></dialog>
@@ -446,12 +453,14 @@ body.secure #linkB,body.secure #packT{display:none}
 </form></dialog>
 <dialog id="ack"><form method="dialog" id="ackF">
   <div class="djp-eyebrow" style="color:#00E5FF" id="ackE">Private artist session</div>
-  <h2>Before you start</h2>
+  <h2 id="ackH">Before you start</h2>
   <p id="ackI" style="font-size:14px;color:#C9CDDA"></p>
+  <div id="ackA" hidden><h3 id="ackAT"></h3><div id="ackAB" class="ack-doc" tabindex="0"></div><p class="ack-hint" id="ackAH"></p></div>
   <h3>Rehearsal</h3><ol id="ackP"></ol>
   <h3>This record is confidential</h3><ul id="ackC"></ul>
   <p class="ack-r" id="ackR"></p>
-  <label>Type your full name<input type="text" id="ackN" autocomplete="name"></label>
+  <div id="ackX" hidden></div>
+  <label id="ackNL">Type your full name<input type="text" id="ackN" autocomplete="name"></label>
   <label style="margin-bottom:5px">Sign here with your finger or mouse</label>
   <div class="ack-pad"><canvas id="ackSig" width="840" height="300"></canvas><i>SIGNATURE</i><button type="button" class="djp-sm" id="ackClr">CLEAR</button></div>
   <label class="ack-ck"><input type="checkbox" id="ackK"><span>I received this link, I have read everything above, and I agree to it. My typed name and signature above are my signature on this acknowledgment.</span></label>
@@ -520,10 +529,18 @@ const CONFIDENTIAL = [
   'This record is unreleased. This link is for you alone, for learning and practicing it.',
   'Do not share, forward or post this link, the music, the lyrics or the artwork.',
   'Do not copy, record, sell, license, pitch or shop this record to anyone, and do not perform or release it publicly, without written approval from the rights holders named below.' ];
+/* The contract every pack link shows before any music: the owner's own wording, kept word for word and versioned. Section G is filled from the pack's settings. */
+const AGR = { v:1, months:24, title:'AI VOICE LICENSE AND NON-DISCLOSURE AGREEMENT', lines:["This agreement is between UANDI AI LLC (\"Company\") and {{ARTIST}} (\"Artist\").", "Effective date: {{EFFECTIVE}}. Expiration date: {{EXPIRES}}.", "", "A. AI VOICE CONSENT", "Artist authorizes UANDI AI LLC and its authorized producers to record, clone, synthesize, and use the artist's voice to create original songs, demos, lead vocals, harmonies, albums, and other musical productions.", "Artist acknowledges that AI-generated performances may include lyrics or vocals the artist did not personally perform.", "", "B. EXCLUSIVE 24-MONTH LICENSE", "Artist grants UANDI AI LLC exclusive AI voice-cloning rights for music production for 24 months beginning on the agreement's effective date.", "The license remains effective for the full term, even if the working relationship ends early, subject to applicable law.", "Exclusivity applies to AI voice replicas for music production, not the artist's natural singing or live performances.", "", "C. PERMANENT AUTHORIZATION FOR EXISTING RECORDINGS", "Recordings lawfully created using the authorized AI voice during the 24-month term remain authorized for continued use within those existing recordings after expiration.", "Expiration or nonrenewal does not automatically revoke this authorization.", "Commercial release rights must still be established through separate signed recording agreements.", "", "D. INDIVIDUAL RECORD AGREEMENTS", "Every recording selected for commercial release requires its own signed agreement and applicable split sheet.", "These documents establish compensation, royalties, ownership, credits, and distribution authorization.", "", "E. CONFIDENTIALITY", "Artist agrees not to disclose, share, copy, publish, or distribute confidential music, rehearsal links, AI voice models, production technology, proprietary methods, or business information without permission.", "", "F. RENEWAL", "The AI voice-creation license expires after 24 months unless both parties sign a written renewal for another 24 months.", "No automatic renewal.", "", "G. CONSIDERATION", "License fee or other consideration: {{CONSIDERATION}}", "Payment terms: {{PAYMENT_TERMS}}", "", "GOVERNING LAW", "Missouri law governs this agreement, subject to applicable mandatory laws."],
+  consents:[['reviewed', 'I have reviewed the entire agreement.'], ['voice', 'I explicitly consent to AI voice cloning as described in Section A (AI Voice Consent).'], ['exclusive', 'I acknowledge the 24-month exclusive license described in Section B.'], ['existing', 'I acknowledge the continuing authorization for existing recordings described in Section C.'], ['nda', 'I accept the confidentiality terms (NDA) in Section E.'], ['access', "I understand that this performance link contains confidential, unreleased music. I agree to use the provided materials only for my authorized rehearsal and performance preparation. I will not share, distribute, publish, or provide access to these materials without written permission."]] };
+const agrTerms = () => ({ c:String(pack.consideration || '').trim(), p:String(pack.payment || '').trim() }), agrOn = () => { const t = agrTerms(); return !!(t.c && t.p); };
+const agrDay = ms => new Date(ms).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' }), agrEnd = ms => { const d = new Date(ms); d.setMonth(d.getMonth() + AGR.months); return d.getTime(); };
+const agrFill = (l, name, at) => { const t = agrTerms(); return l.split('{{ARTIST}}').join(name || '________________').split('{{EFFECTIVE}}').join(agrDay(at)).split('{{EXPIRES}}').join(agrDay(agrEnd(at))).split('{{CONSIDERATION}}').join(t.c).split('{{PAYMENT_TERMS}}').join(t.p); };
+const agrText = (name, at) => [AGR.title, 'Agreement version ' + AGR.v, ''].concat(AGR.lines.map(l => agrFill(l, name, at))).join('\n');
+const agrHead = l => /^[A-G]\. [A-Z0-9 -]+$|^GOVERNING LAW$/.test(l);
 const practiceList = () => (pack.practice && pack.practice.trim() ? pack.practice.split('\n').map(x => x.trim()).filter(Boolean) : DEF_PRACTICE);
 const rightsLine = () => (pack.rights && pack.rights.trim()) || DEF_RIGHTS;
 const strHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); };
-function ackState() { const key = 'ap-ack:' + location.pathname.replace(/index\.html$/, '') + '#' + ART, v = strHash(practiceList().join('|') + CONFIDENTIAL.join('|') + rightsLine()); let got = null; try { got = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} return { key, v, got: got && got.v === v ? got : null }; }
+function ackState() { const key = 'ap-ack:' + location.pathname.replace(/index\.html$/, '') + '#' + ART, v = strHash(practiceList().join('|') + CONFIDENTIAL.join('|') + rightsLine() + (agrOn() ? '|agr' + AGR.v + AGR.lines.join('|') + agrTerms().c + '|' + agrTerms().p + AGR.consents.map(x => x[1]).join('|') : '')); let got = null; try { got = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} return { key, v, got: got && got.v === v ? got : null }; }
 /* Where signed acknowledgments are logged: the "Artist Acknowledgments" Google Form (formResponse address + entry ids), the same way the DJ Packs log streams. */
 const ACK_LOG = { action:'https://docs.google.com/forms/d/e/1FAIpQLSd4tm1u_jzm3RjP4Fvntz_scObiIlcGbl8-EDQWVcgJxYbbpA/formResponse', fields:{ name:'entry.1956613278', pack:'entry.1142774810', song:'entry.876268595', receipt:'entry.1424088303', signedAt:'entry.1286413474', terms:'entry.1680837693', device:'entry.1186635436', sig:'entry.1395661609' } };
 function ackLine(a) { $('rights').textContent = 'ALL RIGHTS RESERVED · ' + rightsLine().toUpperCase() + (a ? ' · SIGNED BY ' + a.name.toUpperCase() + ' · ' + new Date(a.at).toLocaleString() + ' · ' + a.id : ''); $('rcpB').hidden = !a; lastAck = a || null; }
@@ -540,22 +557,31 @@ function sigUnpack(t) { const d = c => B64.indexOf(c); return String(t || '').sp
 const b64u = { enc: o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec: t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))) };
 const AGREE = 'I received this link, I have read everything above, and I agree to it. My typed name and signature above are my signature on this acknowledgment.';
 // a link that opens the signed copy on its own page (nothing else from the pack is shown there)
-function signedLink(r) { if (!r.st) return ''; return location.origin + location.pathname + '?a=' + encodeURIComponent(r.pack || ART) + '#signed=' + b64u.enc({ i:r.id, n:r.name, t:r.at, z:r.tz, v:r.v, a:r.artist, g:r.songs, s:r.st }); }
+function signedLink(r) { if (!r.st) return ''; return location.origin + location.pathname + '?a=' + encodeURIComponent(r.pack || ART) + '#signed=' + b64u.enc(Object.assign({ i:r.id, n:r.name, t:r.at, z:r.tz, v:r.v, a:r.artist, g:r.songs, s:r.st }, r.agr ? { c:1 } : {})); }
 // the whole acknowledgment as plain text, exactly as it was worded when it was signed
-function ackText(r) { const L = signedLink(r); return ['SIGNED ACKNOWLEDGMENT', 'Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'REHEARSAL'].concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
-const ackReady = () => $('ackN').value.trim().length >= 2 && $('ackK').checked && sig.len > .35;
+function ackText(r) { const L = signedLink(r); return (r.agr ? ['SIGNED AGREEMENT AND PERFORMANCE LINK ACCEPTANCE', ''].concat(agrText(r.name, r.at).split('\n'), ['', 'CONSENTS GIVEN BY ARTIST'], AGR.consents.map(x => '[YES] ' + x[1]), ['', 'PERFORMANCE LINK ACCEPTANCE']) : ['SIGNED ACKNOWLEDGMENT']).concat(['Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'REHEARSAL']).concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v + (r.agr ? ' / agreement version ' + r.agr.v + ' / term ' + agrDay(r.at) + ' to ' + agrDay(agrEnd(r.at)) : '')], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
+const ackBoxes = () => [...document.querySelectorAll('#ackX input[data-k]')];
+const ackReady = () => $('ackN').value.trim().length >= (agrOn() ? 3 : 2) && $('ackK').checked && sig.len > .35 && (!agrOn() || ackBoxes().every(x => x.checked));
+function agrShow() { const on = agrOn(), box = $('ackAB'); $('ackA').hidden = $('ackX').hidden = !on; if (!on) { $('ackX').innerHTML = ''; return; }
+  const now = Date.now(); $('ackAT').textContent = AGR.title + ' · version ' + AGR.v;
+  box.innerHTML = AGR.lines.map(l => l ? (agrHead(l) ? '<h4>' + esc(l) + '</h4>' : '<p>' + esc(agrFill(l, '\u0001', now)).split('\u0001').join('<b class="agr-n">________________</b>') + '</p>') : '').join(''); box.scrollTop = 0;
+  $('ackX').innerHTML = AGR.consents.map(x => '<label class="ack-ck"><input type="checkbox" data-k="' + x[0] + '" disabled><span>' + esc(x[1]) + '</span></label>').join('');
+  const read = () => { if (box.scrollTop + box.clientHeight >= box.scrollHeight - 12) { ackBoxes().forEach(x => { x.disabled = false; }); $('ackAH').textContent = 'Tick each box below to confirm.'; } }; $('ackAH').textContent = 'Read to the end of the agreement to unlock the boxes below.'; box.onscroll = read; setTimeout(read, 60); }
+
 function showAck() { // artist view only; a preview from the studio always shows it and never records it
   if (SECURE) return; // invitation links use the contract gate instead
   const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
   $('ackE').textContent = 'Private artist session' + (pack.name ? ' · ' + pack.name : '');
   $('ackI').textContent = (pack.name ? pack.name + ', this' : 'This') + ' is your private practice pack' + (cur ? ' for "' + cur.title + '"' : '') + '. Read this, then sign to begin.';
   $('ackP').innerHTML = practiceList().map(x => '<li>' + esc(x) + '</li>').join(''); $('ackC').innerHTML = CONFIDENTIAL.map(x => '<li>' + esc(x) + '</li>').join('');
+  agrShow(); $('ackH').textContent = agrOn() ? 'Agreement and access' : 'Before you start'; $('ackNL').firstChild.textContent = agrOn() ? 'Type your full legal name' : 'Type your full name'; $('ackOk').textContent = agrOn() ? 'SIGN AGREEMENT · START PRACTICING' : 'SIGN · START PRACTICING';
+  if (agrOn()) $('ackI').textContent = (pack.name ? pack.name + ', before' : 'Before') + ' any music opens you must read and sign the agreement below, then accept this performance link' + (cur ? ' for "' + cur.title + '"' : '') + '.';
   $('ackR').textContent = 'All rights reserved. ' + rightsLine(); $('ackN').value = ''; $('ackK').checked = false; sig.strokes = []; sig.len = 0; sigPaint(); $('ackOk').disabled = true;
   if (!$('ack').open) $('ack').showModal(); $('ack').scrollTop = 0;
 }
 // send the signed record to the log; anything that could not be sent is kept and retried on the next visit
 function ackFlush() { if (!ACK_LOG.action) return; const a = ackState(), r = a.got; if (!r || r.sent) return; const f = ACK_LOG.fields, fd = new URLSearchParams();
-  const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v); put('device', r.ua || ''); put('sig', r.text || ackText(r));
+  const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v + (r.agr ? ' · agreement v' + r.agr.v + ' · fingerprint ' + r.agr.h + ' · term ' + agrDay(r.at) + ' to ' + agrDay(agrEnd(r.at)) : '')); put('device', r.ua || ''); put('sig', r.text || ackText(r));
   fetch(ACK_LOG.action, { method:'POST', mode:'no-cors', body:fd, keepalive:true }).then(() => { r.sent = Date.now(); try { localStorage.setItem(a.key, JSON.stringify(r)); } catch (e) {} }).catch(() => {}); }
 let songs = [], cur = null, ver = null, sync = true, loopOn = false, mode = 'play';
 const audio = new Audio(); audio.preload = 'auto';
@@ -816,8 +842,8 @@ $('dlgSong').addEventListener('close', async () => {
 function addVersion(id) { openSong(cur); }
 
 /* ── pack settings ── */
-function openPack() { if (!STUDIO) return; $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('pkRights').value = pack.rights || ''; $('pkRights').placeholder = DEF_RIGHTS; $('pkPractice').value = pack.practice || ''; $('pkPractice').placeholder = DEF_PRACTICE.join('\n'); $('dlgPack').showModal(); }
-$('dlgPack').addEventListener('close', async () => { if ($('dlgPack').returnValue !== 'ok') return; pack.name = $('pkName').value.trim(); pack.by = $('pkBy').value.trim(); pack.label = $('pkLabel').value.trim(); pack.rights = $('pkRights').value.trim(); pack.practice = $('pkPractice').value.trim(); const f = $('pkArt').files[0]; if (f) pack.art = { blob:f, name:f.name }; await savePack(); render(); showAck(); say(pack.name ? pack.name + '\'s pack is set.' : 'Pack saved.'); });
+function openPack() { if (!STUDIO) return; $('pkName').value = pack.name || ART.split('-').filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); $('pkBy').value = pack.by || ''; $('pkLabel').value = pack.label || ''; $('pkArt').value = ''; $('pkRights').value = pack.rights || ''; $('pkRights').placeholder = DEF_RIGHTS; $('pkPractice').value = pack.practice || ''; $('pkCons').value = pack.consideration || ''; $('pkPay').value = pack.payment || ''; $('pkPractice').placeholder = DEF_PRACTICE.join('\n'); $('dlgPack').showModal(); }
+$('dlgPack').addEventListener('close', async () => { if ($('dlgPack').returnValue !== 'ok') return; pack.name = $('pkName').value.trim(); pack.by = $('pkBy').value.trim(); pack.label = $('pkLabel').value.trim(); pack.rights = $('pkRights').value.trim(); pack.practice = $('pkPractice').value.trim(); pack.consideration = $('pkCons').value.trim(); pack.payment = $('pkPay').value.trim(); const f = $('pkArt').files[0]; if (f) pack.art = { blob:f, name:f.name }; await savePack(); render(); showAck(); say(pack.name ? pack.name + '\'s pack is set.' : 'Pack saved.'); });
 
 /* ── cover & promo ── */
 $('fCov').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !cur || !STUDIO) return; cur.cover = await mkArt(f); await saveSong(cur); render(); say('Single cover set for "' + cur.title + '".'); });
@@ -1170,9 +1196,10 @@ function coachStop(silent) {
 function lib(src) { return new Promise((res, rej) => { if (window.JSZip) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the zip tool (needs internet).')); document.head.appendChild(s); }); }
 async function exportPack() {
   if (!STUDIO) return;
+  if (!agrOn()) { say('Add the contract terms first: open the pack settings and fill in both Section G boxes. Every pack goes out with the contract in its pop-up.', 1); return openPack(); }
   try { await lib(JSZIP); say('Packing…'); prog(0); const zip = new JSZip(), used = new Set();
     const put = async (a, path) => { if (!a) return null; let p = path + '.' + ext(a); while (used.has(p)) p = p.replace(/(\.[^.]+)$/, '-' + uid().slice(-3) + '$1'); used.add(p); zip.file(p, await ablob(a)); return { url:p, name:a.name || p.split('/').pop() }; };
-    const cat = { v:1, pack:{ name:pack.name, by:pack.by, label:pack.label, rights:pack.rights || '', practice:pack.practice || '', art:await put(pack.art, 'pack/art'), promo:[] }, songs:[] };
+    const cat = { v:1, pack:{ name:pack.name, by:pack.by, label:pack.label, rights:pack.rights || '', practice:pack.practice || '', consideration:pack.consideration || '', payment:pack.payment || '', art:await put(pack.art, 'pack/art'), promo:[] }, songs:[] };
     for (const [i, a] of (pack.promo || []).entries()) cat.pack.promo.push(await put(a, 'pack/promo-' + (i + 1)));
     for (const [n, s] of songs.entries()) { const dir = 'songs/' + slug(s.title) + '-' + s.id.slice(-4) + '/', o = { id:s.id, title:s.title, bpm:s.bpm, key:s.key, offset:s.offset || 0, src:s.src, created:s.created, lyrics:s.lyrics, ai:s.ai, aiSig:s.aiSig, aiModel:s.aiModel, ref:s.ref, takes:s.takes, sync:s.sync, approved:s.approved === true, approvedAt:s.approvedAt, stale:!!s.stale, versions:[], promo:[] };
       for (const v of s.versions) { const f = await put(v, dir + v.id); o.versions.push({ id:v.id, url:f.url, name:f.name, duration:v.duration, peaks:v.peaks }); }
@@ -1237,7 +1264,7 @@ async function movePack() {
 }
 $('moveB').onclick = movePack;
 $('viewB').onclick = () => { const u = linkFor(cur); window.open(u + (u.includes('?') ? '&' : '?') + 'view=artist', '_blank'); };
-{ const chk = () => { $('ackOk').disabled = !ackReady(); }; $('ackN').addEventListener('input', chk); $('ackK').addEventListener('change', chk);
+{ const chk = () => { $('ackOk').disabled = !ackReady(); }; $('ackN').addEventListener('input', () => { const n = $('ackN').value.trim() || '________________'; document.querySelectorAll('#ackAB .agr-n').forEach(x => { x.textContent = n; }); chk(); }); $('ackK').addEventListener('change', chk); $('ackX').addEventListener('change', chk);
   const cv = $('ackSig'), pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} sig.cur = [pt(e)]; sig.strokes.push(sig.cur); sigPaint(); });
   cv.addEventListener('pointermove', e => { if (!sig.cur) return; const p = pt(e), q = sig.cur[sig.cur.length - 1]; sig.len += Math.hypot(p[0] - q[0], (p[1] - q[1]) * .36); sig.cur.push(p); sigPaint(); chk(); });
@@ -1246,12 +1273,13 @@ $('viewB').onclick = () => { const u = linkFor(cur); window.open(u + (u.includes
 $('ack').addEventListener('cancel', e => e.preventDefault()); // no escaping it with the keyboard
 $('ack').addEventListener('close', () => { const name = $('ackN').value.trim(), a = ackState();
   if ($('ack').returnValue !== 'ok' || !ackReady()) return showAck();
-  const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage(), st:sigPack(sig.strokes) }; rec.text = ackText(rec);
-  if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); } ackLine(rec); say('Signed. Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
+  const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage(), st:sigPack(sig.strokes) }; if (agrOn()) rec.agr = { v:AGR.v, h:strHash(agrText(name, rec.at)), eff:rec.at, exp:agrEnd(rec.at), c:ackBoxes().map(x => x.dataset.k) }; rec.text = ackText(rec);
+  if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); } ackLine(rec); say((rec.agr ? 'Agreement signed. ' : 'Signed. ') + 'Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
 // the signer's own copy, and a way to send it on
 function receiptPNG(r, note) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
   const wrap = (t, font, lh, indent) => { g.font = font; let ln = ''; for (const w of t.split(' ')) { if (g.measureText(ln + w).width > W - 140 - (indent || 0) && ln) { lines.push([ln.trim(), font, lh, indent || 0]); ln = ''; } ln += w + ' '; } lines.push([ln.trim(), font, lh, indent || 0]); };
-  wrap('SIGNED ACKNOWLEDGMENT', 'bold 46px Arial', 70); wrap('Private artist session' + (r.artist ? ' · ' + r.artist : ''), '28px Arial', 44); wrap('Record(s): ' + (r.songs || '-'), '28px Arial', 44); lines.push(['', '', 22, 0]);
+  if (r.agr) { wrap('SIGNED AGREEMENT', 'bold 46px Arial', 70); agrText(r.name, r.at).split('\n').forEach(l => l ? wrap(l, (agrHead(l) || l === AGR.title ? 'bold ' : '') + '24px Arial', 35) : lines.push(['', '', 16, 0])); lines.push(['', '', 18, 0]); wrap('CONSENTS GIVEN BY ARTIST', 'bold 26px Arial', 44); AGR.consents.forEach(x => wrap('[YES] ' + x[1], '23px Arial', 34)); lines.push(['', '', 26, 0]); wrap('PERFORMANCE LINK ACCEPTANCE', 'bold 34px Arial', 56); } else wrap('SIGNED ACKNOWLEDGMENT', 'bold 46px Arial', 70);
+  wrap('Private artist session' + (r.artist ? ' · ' + r.artist : ''), '28px Arial', 44); wrap('Record(s): ' + (r.songs || '-'), '28px Arial', 44); lines.push(['', '', 22, 0]);
   wrap('REHEARSAL', 'bold 26px Arial', 44); practiceList().forEach((t, i) => wrap((i + 1) + '. ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('THIS RECORD IS CONFIDENTIAL', 'bold 26px Arial', 44); CONFIDENTIAL.forEach(t => wrap('• ' + t, '25px Arial', 36, 0)); lines.push(['', '', 18, 0]);
   wrap('All rights reserved. ' + rightsLine(), 'bold 25px Arial', 38); lines.push(['', '', 22, 0]);
@@ -1401,7 +1429,7 @@ $('accB').onclick = accOpen; $('accBody').onclick = e => { const b = e.target.cl
 async function signedView(t) { // opened from the logged entry: shows the signed copy and nothing else
   const box = $('sv'); box.hidden = false; document.title = 'Signed acknowledgment'; let d; try { d = b64u.dec(t); } catch (e) { $('svM').textContent = 'This signed-copy link is incomplete. Copy the whole link from the logged entry.'; return; }
   try { const r0 = await fetch(BASE + 'catalog.json', { cache:'no-store' }); if (r0.ok) { const cat = await r0.json(); if (cat.pack) pack = Object.assign({ promo:[] }, cat.pack); } } catch (e) {}
-  const r = { id:d.i, name:d.n, at:d.t, iso:new Date(d.t).toISOString(), tz:d.z, v:d.v, artist:d.a, songs:d.g, pack:ART, sig:sigImage(480, sigUnpack(d.s)) };
+  const r = { id:d.i, name:d.n, at:d.t, iso:new Date(d.t).toISOString(), tz:d.z, v:d.v, artist:d.a, songs:d.g, pack:ART, sig:sigImage(480, sigUnpack(d.s)) }; if (d.c && agrOn()) r.agr = { v:AGR.v };
   const same = ackState().v === r.v, blob = await receiptPNG(r, same ? '' : 'The wording of this pack has changed since this was signed. The exact wording that was signed is in the logged entry.');
   $('svI').src = URL.createObjectURL(blob); $('svM').textContent = 'Signed by ' + r.name + ' · ' + new Date(r.at).toLocaleString() + ' · ' + r.id;
   $('svS').hidden = false; $('svS').onclick = () => { const a = document.createElement('a'); a.href = $('svI').src; a.download = 'signed-acknowledgment-' + r.id + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
