@@ -238,6 +238,31 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
 .ack-pad canvas{display:block;width:100%;height:150px;touch-action:none;cursor:crosshair;border-radius:10px}
 .ack-pad i{position:absolute;left:12px;bottom:8px;font:normal 10px "JetBrains Mono",monospace;letter-spacing:.14em;color:#5E6579;pointer-events:none}
 .ack-pad button{position:absolute;right:8px;top:8px}
+#gate{width:min(620px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;border-color:#3a3320}
+#gate h3{font:11px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--y);margin:16px 0 8px}
+#gate .ack-ck,#dlgForm .ack-ck{flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:0;font:14px "Exo 2",sans-serif;color:#E8EBF4;cursor:pointer}
+#gate .ack-ck input,#dlgForm .ack-ck input{width:20px;height:20px;accent-color:#FFE600;flex:none;margin-top:1px}
+#gate .ack-ck input:disabled+span{opacity:.45}
+#gateOk[disabled]{opacity:.4}
+.g-eb{display:block;font:10.5px "JetBrains Mono",monospace;letter-spacing:.16em;text-transform:uppercase;color:#00E5FF;margin-bottom:4px}
+.g-doc{max-height:40vh;overflow:auto;white-space:pre-wrap;background:#07080C;border:1px solid #232838;border-radius:8px;padding:12px;font-size:13.5px;line-height:1.55;color:#E8EBF4;margin-bottom:12px}
+.g-txt{white-space:pre-wrap;font-size:14px;line-height:1.5;color:#E8EBF4}
+.g-dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:8px 0 4px;font-size:14px}
+.g-dl dt{font:10.5px "JetBrains Mono",monospace;letter-spacing:.1em;color:#8A91A6;text-transform:uppercase;padding-top:3px}
+.g-dl dd{margin:0}
+dialog input[type=password],dialog select{background:#07080C;border:1px solid #232838;border-radius:8px;color:#E8EBF4;font:15px "Exo 2",sans-serif;padding:10px;width:100%}
+#dlgForm{width:min(600px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto}
+#dlgAcc{overflow:auto}
+.acc-a{border:1px solid #232838;border-radius:10px;padding:12px;margin-bottom:10px;font-size:14px}
+.acc-a small{color:#8A91A6;font-size:12px}
+.acc-s{border-top:1px solid #1a1e2b;margin-top:10px;padding-top:10px}
+.acc-r{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.acc-r a.djp-sm{text-decoration:none}
+.acc-chip{font:10px "JetBrains Mono",monospace;letter-spacing:.08em;padding:4px 7px;border-radius:6px;border:1px solid #232838;color:#C9CDDA}
+.acc-chip.ok{border-color:#1f6b45;color:#5DE2A0}
+.acc-chip.warn{border-color:#6b5a1f;color:#FFE600}
+.acc-chip.bad{border-color:#6b1f1f;color:#FF8A8A}
+body.secure #linkB,body.secure #packT{display:none}
 #sv{position:fixed;inset:0;z-index:90;background:#07080C;overflow:auto;padding:18px 12px 40px;text-align:center}
 #sv p{font:12px "JetBrains Mono",ui-monospace,monospace;color:#C9CEDC;margin:0 0 12px;overflow-wrap:anywhere}
 #sv img{display:block;width:min(720px,100%);margin:14px auto 0;border-radius:8px;background:#fff;pointer-events:auto}
@@ -330,6 +355,7 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
       <p class="djp-sec"><span id="packT">Pack</span></p>
       <div class="djp-row">
         <button class="djp-sm own" id="packB">PACK SETTINGS</button>
+        <button class="djp-sm own" id="accB" title="Licences, song acceptances, private invitation links and release documents">CONTRACTS &amp; ACCESS</button>
         <button class="djp-sm own" id="expB" title="Download the whole pack: page, songs, lyrics, covers">SAVE PACK (ZIP)</button>
         <button class="djp-sm own" id="impB">OPEN PACK (ZIP)</button>
         <button class="djp-sm go own" id="newB" title="Start a separate pack for another artist">+ NEW ARTIST PACK</button>
@@ -432,6 +458,9 @@ dialog.studio{width:min(1040px,calc(100vw - 16px));max-height:calc(100vh - 16px)
   <div class="act"><button class="djp-sm hot" value="ok" id="ackOk" disabled>SIGN · START PRACTICING</button></div>
 </form></dialog>
 <div id="sv" hidden><div><p id="svM">Opening the signed copy…</p><button class="djp-sm go" id="svS" hidden>SAVE THIS COPY ↓</button><img id="svI" alt="Signed acknowledgment"></div></div>
+<dialog id="gate"><div id="gateB"></div></dialog>
+<dialog id="dlgAcc" class="studio"><form method="dialog"><h2>Contracts &amp; access</h2><p>Voice licences, song acceptances, rehearsal access and release documents. Every record and file here is kept and checked by your private Google gate.</p><div id="accBody"></div><div class="act"><button class="djp-sm go" value="x">CLOSE</button></div></form></dialog>
+<dialog id="dlgForm"><form method="dialog"><h2 id="fT"></h2><p id="fN"></p><div id="fB"></div><div class="act"><button type="button" class="djp-sm" onclick="this.closest('dialog').close('x')">CANCEL</button><button class="djp-sm hot" value="ok" id="fOk">SAVE</button></div></form></dialog>
 <dialog id="rcp"><form method="dialog">
   <h2>Signed acknowledgment</h2><p id="rcpS"></p>
   <dl id="rcpD"></dl><img id="rcpI" alt="Signature">
@@ -466,6 +495,9 @@ const STUDIO_HASH = '75a7edca1a87d45b4d3fdf49247cbd04bd3948814c40f1ecf252461b8d2
 let STUDIO = location.protocol === 'file:', FORCE_ARTIST = false;
 const WANT_STUDIO = location.protocol === 'file:' || (p0 => p0.has('studio') && p0.get('studio') !== 'off')(new URLSearchParams(location.search));
 const withStudio = u => STUDIO && location.protocol !== 'file:' ? u + (u.includes('?') ? '&' : '?') + 'studio=on' : u; // keeps the studio open while moving around inside it
+// The Google gate (Apps Script web app) behind private invitation links (?i=…). Empty = not connected yet.
+const GATE_URL = (location.hostname === 'localhost' && new URLSearchParams(location.search).get('gate')) || '';
+const INVITE = new URLSearchParams(location.search).get('i') || '', SECURE = !!INVITE;
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const setStudio = on => { STUDIO = on; document.body.classList.toggle('artist', !on); const i = document.querySelector('[data-step=play] i'); if (i) i.textContent = on ? 'STEP 3' : 'FULL SCREEN'; $('packT').textContent = on ? 'Pack · Studio' : 'Share'; };
 async function initMode() {
@@ -513,6 +545,7 @@ function signedLink(r) { if (!r.st) return ''; return location.origin + location
 function ackText(r) { const L = signedLink(r); return ['SIGNED ACKNOWLEDGMENT', 'Private artist session' + (r.artist ? ' - ' + r.artist : ''), 'Record(s): ' + (r.songs || '-'), '', 'REHEARSAL'].concat(practiceList().map((t, i) => (i + 1) + '. ' + t), ['', 'THIS RECORD IS CONFIDENTIAL'], CONFIDENTIAL.map(t => '- ' + t), ['', 'All rights reserved. ' + rightsLine(), '', '"' + AGREE + '"', 'Signed by: ' + r.name, 'Signed at: ' + new Date(r.at).toLocaleString() + (r.tz ? ' (' + r.tz + ')' : '') + ' / ' + r.iso, 'Receipt: ' + r.id + ' / terms version ' + r.v], L ? ['', 'Open the signed copy with the drawn signature:', L] : (r.sig ? ['', 'Drawn signature (paste this whole line into a browser address bar to see it):', r.sig] : [])).join('\n'); }
 const ackReady = () => $('ackN').value.trim().length >= 2 && $('ackK').checked && sig.len > .35;
 function showAck() { // artist view only; a preview from the studio always shows it and never records it
+  if (SECURE) return; // invitation links use the contract gate instead
   const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
   $('ackE').textContent = 'Private artist session' + (pack.name ? ' · ' + pack.name : '');
   $('ackI').textContent = (pack.name ? pack.name + ', this' : 'This') + ' is your private practice pack' + (cur ? ' for "' + cur.title + '"' : '') + '. Read this, then sign to begin.';
@@ -718,7 +751,7 @@ audio.addEventListener('pause', ui); audio.addEventListener('durationchange', ui
 audio.addEventListener('ended', () => { ui(); if (coach.on) coachStop(); if (mode === 'tap') tapFinish(); });
 function selectSong(s, keep) {
   if (coach.on) coachStop(true); setMode('play'); audio.pause(); cur = s; loopLine = null;
-  if (location.protocol !== 'file:') try { history.replaceState(null, '', withStudio(linkFor(s))); } catch (e) {}
+  if (location.protocol !== 'file:' && !SECURE) try { history.replaceState(null, '', withStudio(linkFor(s))); } catch (e) {}
   for (const u of wavs.values()) Promise.resolve(u).then(x => { if (String(x).startsWith('blob:')) URL.revokeObjectURL(x); }); wavs.clear();
   ver = null; render(); if (s) { const first = s.versions.find(v => v.id === 'main') || s.versions[0]; load(first, 0, false).then(() => { if (cur === s) s.versions.forEach(v => v !== first && v.blob && playURL(v)); }); if (!keep) say(''); }
 }
@@ -1249,6 +1282,117 @@ new ResizeObserver(() => { draw(); if (cur) kTick(lt(), true); }).observe($('vie
 document.addEventListener('contextmenu', e => { if (!STUDIO) e.preventDefault(); }); document.addEventListener('dragstart', e => { if (!STUDIO) e.preventDefault(); }); // artist view: no save-as menu, no dragging pictures out
 $('view').addEventListener('scroll', () => { if ($('view').scrollTop) $('view').scrollTop = 0; }); // the lyric screen is positioned by the song, never by a stray scroll (find-in-page, a focus jump) new ResizeObserver(draw).observe(wave);
 
+/* ═════ Contract & performance-access gate — private invitation links (?i=…) and the studio's Contracts & Access ═════
+   The page never decides access. Every step and every file goes through the Google gate, which checks the invitation,
+   the emailed sign-in code, the signed licence, the song acceptance and any restriction before it sends anything. */
+const gateCall = async (action, data) => { const fail = c => { const e = new Error(c); e.code = c; return e; }; if (!GATE_URL) throw fail('not-connected');
+  let j; try { const r = await fetch(GATE_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ action }, data || {})) }); j = await r.json(); } catch (x) { throw fail('offline'); }
+  if (!j.ok) throw fail(j.error || 'failed'); return j; };
+const GMSG = { 'denied':'This invitation link is not valid.', 'not-connected':'This private link is not switched on yet.', 'offline':'Could not reach the server. Check your connection and try again.', 'wrong-code':'That code did not match. Use the newest email.', 'code-expired':'That code has expired. Send a new one.', 'too-many-tries':'Too many tries. Send a new code.', 'no-email':'No email is on file for you yet. Contact the producer.',
+  'restricted':'Access to this record is on hold.', 'no-agreement':'The agreement has not been signed.', 'license-expired':'The licence has expired. A new signed agreement is needed.', 'no-acceptance':'This song has not been accepted yet.', 'instructions-changed':'The instructions were just updated. Review them again.', 'wrong-key':'That key did not match.', 'agreement-not-approved':'The agreement is not approved for signing yet.',
+  'consideration-missing':'Fill in the consideration and payment terms for this artist first.', 'template-has-open-items':'The wording still has [ATTORNEY TO SUPPLY] items. Replace them first.', 'approval-needs-name-and-APPROVED':'Type the approving attorney\'s name and the word APPROVED.', 'reason-required':'A reason is required for that change.', 'instructions-required':'Both the rehearsal instructions and the performance requirements are required.', 'license-not-active':'Blocked: this artist has no active voice licence right now.', 'email':'Enter a valid email address.', 'legal-name':'Enter the full legal name.' };
+const gmsg = e => GMSG[e.code] || 'Something went wrong (' + (e.code || e.message) + '). Try again.';
+const dev = () => ({ ua:navigator.userAgent.slice(0, 180), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || '') });
+const G = { token:INVITE, key:'ap-gs:' + INVITE, session:'', info:null };
+const gshow = html => { $('gateB').innerHTML = html; if (!$('gate').open) $('gate').showModal(); $('gate').scrollTop = 0; };
+const gnote = (t, bad) => { const m = $('gateM'); if (m) { m.textContent = t || ''; m.style.color = bad ? '#FF8A8A' : ''; } };
+function padOn(cv, changed) { const p = { strokes:[], len:0, cur:null }, pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };
+  const paint = () => { const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height); g.strokeStyle = '#fff'; g.lineWidth = 4; g.lineCap = g.lineJoin = 'round'; for (const st of p.strokes) { g.beginPath(); st.forEach((q, i) => i ? g.lineTo(q[0] * cv.width, q[1] * cv.height) : g.moveTo(q[0] * cv.width, q[1] * cv.height)); g.stroke(); } };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} p.cur = [pt(e)]; p.strokes.push(p.cur); paint(); });
+  cv.addEventListener('pointermove', e => { if (!p.cur) return; const a = pt(e), q = p.cur[p.cur.length - 1]; p.len += Math.hypot(a[0] - q[0], (a[1] - q[1]) * .36); p.cur.push(a); paint(); changed(); });
+  const up = () => { p.cur = null; changed(); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); p.clear = () => { p.strokes = []; p.len = 0; paint(); changed(); }; return p; }
+const gdate = ms => new Date(ms).toLocaleString();
+async function gateStart() { document.body.classList.add('secure'); document.title = 'Private performance invitation'; try { G.session = localStorage.getItem(G.key) || ''; } catch (e) {}
+  gshow('<span class="g-eb">Private performance invitation</span><h2>Opening…</h2><p id="gateM"></p>'); await gateRefresh(); }
+async function gateRefresh() { try { G.info = await gateCall('invite.open', { token:G.token, session:G.session }); } catch (e) { return gshow('<span class="g-eb">Private</span><h2>Not available</h2><p>' + esc(gmsg(e)) + '</p>'); } G.info.authed ? gateRoute(G.info) : gateCode(false); }
+function gateCode(sent) { const i = G.info;
+  gshow('<span class="g-eb">Private performance invitation</span><h2>' + esc(i.artist) + '</h2><p>You are invited to rehearse <b>' + esc(i.title) + '</b> (Song ID ' + esc(i.songId) + ')' + (i.producer ? ' with ' + esc(i.producer) : '') + '. To confirm it is you, a 6-digit code goes to <b>' + esc(i.emailHint) + '</b>.</p>'
+    + (sent ? '<label>6-digit code<input type="text" id="gateC" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>' : '') + '<p id="gateM"></p><div class="act">' + (sent ? '<button type="button" class="djp-sm" id="gateS">SEND A NEW CODE</button><button type="button" class="djp-sm hot" id="gateV">VERIFY</button>' : '<button type="button" class="djp-sm hot" id="gateS">EMAIL MY CODE</button>') + '</div>');
+  $('gateS').onclick = async () => { gnote('Sending…'); try { await gateCall('auth.code', { token:G.token }); gateCode(true); gnote('Code sent. Check your email.'); } catch (e) { gnote(gmsg(e), 1); } };
+  if (sent) $('gateV').onclick = async () => { gnote('Checking…'); try { G.session = (await gateCall('auth.verify', Object.assign({ token:G.token, code:$('gateC').value }, dev()))).session; try { localStorage.setItem(G.key, G.session); } catch (e) {} gateRefresh(); } catch (e) { gnote(gmsg(e), 1); } }; }
+function gateRoute(st) { if (st.next === 'open') return gateUnlock(); if (st.next === 'agreement') return gateAgreement(st.agreement); if (st.next === 'acceptance') return gateAccept(st.acceptance);
+  const soon = st.next === 'agreement_unavailable'; gshow('<span class="g-eb">' + esc(G.info.artist) + ' · ' + esc(G.info.title) + '</span><h2>' + (soon ? 'Almost ready' : 'Access on hold') + '</h2><p>' + (soon ? 'Your agreement is still being prepared. This record opens once the agreement is ready for you to sign. You will not need a new link.' : 'Access to this record is on hold. Contact ' + esc(G.info.producer || 'the producer') + '.') + '</p>'); }
+function gateAgreement(a) { const ks = Object.keys(a.consents);
+  gshow('<span class="g-eb">Required before any music opens · version ' + esc(a.version) + '</span><h2>' + esc(a.title) + '</h2><p>Term: <b>' + esc(a.effectiveText) + '</b> to <b>' + esc(a.expiresText) + '</b>. Read the whole agreement. The boxes below unlock when you reach the end.</p><div class="g-doc" id="gateT" tabindex="0">' + esc(a.text) + '</div>'
+    + ks.map(k => '<label class="ack-ck"><input type="checkbox" data-k="' + k + '" disabled><span>' + esc(a.consents[k]) + '</span></label>').join('')
+    + '<label>Your full legal name<input type="text" id="gateN" autocomplete="name"></label><label style="margin-bottom:5px">Electronic signature · sign with your finger or mouse</label><div class="ack-pad"><canvas id="gateSig" width="840" height="300"></canvas><i>SIGNATURE</i><button type="button" class="djp-sm" id="gateClr">CLEAR</button></div>'
+    + '<p id="gateM"></p><div class="act"><button type="button" class="djp-sm" id="gateNo">DECLINE</button><button type="button" class="djp-sm hot" id="gateOk" disabled>SIGN AGREEMENT</button></div>');
+  const boxes = [...$('gateB').querySelectorAll('input[data-k]')], doc = $('gateT'), chk = () => { $('gateOk').disabled = !(boxes.every(b => b.checked) && $('gateN').value.trim().length >= 3 && pad.len > .35); }, pad = padOn($('gateSig'), chk);
+  const read = () => { if (doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 8) boxes.forEach(b => { b.disabled = false; }); }; doc.addEventListener('scroll', read); setTimeout(read, 50);
+  boxes.forEach(b => b.addEventListener('change', chk)); $('gateN').addEventListener('input', chk); $('gateClr').onclick = pad.clear;
+  $('gateNo').onclick = async () => { if (!confirm('Decline this agreement? The record stays locked.')) return; try { await gateCall('agreement.decline', Object.assign({ token:G.token, session:G.session }, dev())); } catch (e) {} gshow('<span class="g-eb">' + esc(G.info.artist) + '</span><h2>Declined</h2><p>You declined the agreement, so this record stays locked. If you change your mind, open this link again.</p>'); };
+  $('gateOk').onclick = async () => { const name = $('gateN').value.trim(), cs = {}; boxes.forEach(b => { cs[b.dataset.k] = b.checked; }); if (!confirm('You are signing the ' + a.title + ' as ' + name + '. This is your electronic signature. Sign now?')) return;
+    $('gateOk').disabled = true; gnote('Signing…'); try { gateRoute(await gateCall('agreement.sign', Object.assign({ token:G.token, session:G.session, legalName:name, consents:cs, signature:sigImage(480, pad.strokes) }, dev()))); } catch (e) { gnote(gmsg(e), 1); chk(); } }; }
+function gateAccept(c) {
+  gshow('<span class="g-eb">Song ID ' + esc(c.songId) + ' · instructions version ' + esc(c.version) + '</span><h2>PERFORMANCE LINK ACCEPTANCE</h2><dl class="g-dl"><dt>Artist</dt><dd>' + esc(c.artist) + '</dd><dt>Song</dt><dd>' + esc(c.title) + '</dd><dt>Song ID</dt><dd>' + esc(c.songId) + '</dd><dt>Producer</dt><dd>' + esc(c.producer) + '</dd></dl>'
+    + '<h3>Rehearsal instructions</h3><div class="g-txt">' + esc(c.instructions) + '</div><h3>Performance requirements</h3><div class="g-txt">' + esc(c.requirements) + '</div><h3>Confidentiality notice</h3>'
+    + '<label class="ack-ck"><input type="checkbox" id="gateA1"><span>' + esc(c.statement) + '</span></label><label class="ack-ck"><input type="checkbox" id="gateA2"><span>' + esc(c.instrAck) + '</span></label><p id="gateM"></p><div class="act"><button type="button" class="djp-sm hot" id="gateOk" disabled>ACCEPT · OPEN THE RECORD</button></div>');
+  const chk = () => { $('gateOk').disabled = !($('gateA1').checked && $('gateA2').checked); }; $('gateA1').onchange = $('gateA2').onchange = chk;
+  $('gateOk').onclick = async () => { $('gateOk').disabled = true; gnote('Recording your acceptance…'); try { gateRoute(await gateCall('song.accept', Object.assign({ token:G.token, session:G.session, version:c.version, ackConfidential:true, ackInstructions:true }, dev()))); } catch (e) { if (e.code === 'instructions-changed') return gateRefresh(); gnote(gmsg(e), 1); chk(); } }; }
+async function gateUnlock() { gshow('<span class="g-eb">' + esc(G.info.artist) + ' · ' + esc(G.info.title) + '</span><h2>Opening your record</h2><p id="gateM">Loading…</p>');
+  try { const m = await gateCall('song.manifest', { token:G.token, session:G.session }), src = (m.manifest && m.manifest.song) || {}, s = Object.assign({ id:m.songId, title:G.info.title, lyrics:[], promo:[] }, src, { hosted:true, secure:true, versions:(src.versions || []).map(v => Object.assign({}, v)) });
+    const bytes = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    const get = async f => { const parts = []; let off = 0; do { const r = await gateCall('song.file', { token:G.token, session:G.session, key:f.key, offset:off }); parts.push(bytes(r.b64)); off = r.next; } while (off); return new Blob(parts, { type:f.mime }); };
+    for (const [n, f] of m.files.entries()) { gnote('Loading ' + (n + 1) + ' of ' + m.files.length + '…'); const b = await get(f), v = s.versions.find(x => x.id === f.key); if (v) { v.blob = b; delete v.url; } else if (f.key === 'cover' || f.key === 'tiktok') s[f.key] = Object.assign({}, s[f.key], { blob:b, name:f.name }); }
+    s.versions = s.versions.filter(v => v.blob); for (const k of ['cover', 'tiktok']) if (s[k] && !s[k].blob) s[k] = null; if (!s.versions.length) throw Object.assign(new Error('no-file'), { code:'no-file' });
+    pack = Object.assign(pack, (m.manifest && m.manifest.pack) || {}, { name:m.artist, art:null, promo:[] }); songs = [s]; $('gate').close(); selectSong(s, true);
+    $('rights').textContent = 'ALL RIGHTS RESERVED · ' + rightsLine().toUpperCase() + ' · ACCEPTED ' + gdate(m.acceptedAt) + ' · ' + m.songId + ' · ' + m.acceptanceId; say('Your record is open. Tap PLAY KARAOKE to start.');
+  } catch (e) { if (e.code === 'sign-in') { G.session = ''; try { localStorage.removeItem(G.key); } catch (x) {} return gateRefresh(); } if (['no-agreement', 'license-expired', 'no-acceptance', 'restricted'].includes(e.code)) return gateRefresh(); gshow('<h2>Could not open</h2><p>' + esc(gmsg(e)) + '</p><div class="act"><button type="button" class="djp-sm hot" onclick="location.reload()">TRY AGAIN</button></div>'); } }
+$('gate').addEventListener('cancel', e => e.preventDefault());
+
+/* ── studio: Contracts & Access ── */
+const ADM = { key:'ap-adm', id:'', st:null }, admCall = (action, data) => gateCall(action, Object.assign({ admin:ADM.id }, data || {})), inviteLink = t => location.origin + location.pathname + '?i=' + t;
+function ask(title, fields, okLabel, note) { return new Promise(res => { $('fT').textContent = title; $('fN').textContent = note || ''; $('fN').hidden = !note; $('fOk').textContent = okLabel || 'SAVE';
+  $('fB').innerHTML = fields.map((f, i) => f.type === 'check' ? '<label class="ack-ck"><input type="checkbox" data-i="' + i + '"' + (f.value ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>'
+    : '<label>' + esc(f.label) + (f.type === 'area' ? '<textarea data-i="' + i + '" style="min-height:' + (f.h || 110) + 'px">' + esc(f.value || '') + '</textarea>' : f.type === 'select' ? '<select data-i="' + i + '">' + f.options.map(o => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('') + '</select>' : f.type === 'file' ? '<input type="file" data-i="' + i + '">' : '<input type="' + (f.type === 'password' ? 'password' : 'text') + '" data-i="' + i + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.ph || '') + '" autocomplete="off">') + '</label>').join('');
+  $('dlgForm').onclose = () => { if ($('dlgForm').returnValue !== 'ok') return res(null); const o = {}; fields.forEach((f, i) => { const el = $('fB').querySelector('[data-i="' + i + '"]'); o[f.k] = f.type === 'check' ? el.checked : f.type === 'file' ? (el.files[0] || null) : el.value; }); res(o); };
+  $('dlgForm').returnValue = ''; $('dlgForm').showModal(); }); }
+const b64of = b => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(b); });
+async function accOpen() { if (!STUDIO) return; if (!GATE_URL) return say('Contracts & Access is not connected yet. It switches on once the Google gate is deployed.', 1);
+  try { ADM.id = localStorage.getItem(ADM.key) || ''; } catch (e) {} $('accBody').innerHTML = '<p>Loading…</p>'; if (!$('dlgAcc').open) $('dlgAcc').showModal(); await accLoad(); }
+async function accLoad() { try { ADM.st = await admCall('admin.status'); } catch (e) { if (e.code !== 'admin-sign-in') { $('accBody').innerHTML = '<p>' + esc(gmsg(e)) + '</p>'; return; }
+    const v = await ask('Studio key', [{ k:'key', label:'Studio key', type:'password' }], 'UNLOCK', 'Enter your studio key once on this device to open contracts and access.'); if (!v) return $('dlgAcc').close();
+    try { ADM.id = (await gateCall('admin.login', { key:v.key })).admin; localStorage.setItem(ADM.key, ADM.id); } catch (x) { say(gmsg(x), 1); return $('dlgAcc').close(); } return accLoad(); }
+  accRender(); }
+function accRender() { const st = ADM.st, t = st.template, chip = (txt, c) => '<span class="acc-chip ' + (c || '') + '">' + esc(txt) + '</span>', btn = (act, label, id, x) => '<button type="button" class="djp-sm" data-act="' + act + '" data-id="' + esc(id || '') + '" data-x="' + esc(x || '') + '">' + label + '</button>';
+  const lic = l => l.status === 'active' ? chip('LICENCE ACTIVE', 'ok') + chip(l.startText + ' → ' + l.expiresText) + (l.renewalRequired ? chip('RENEWAL REQUIRED · ' + l.daysLeft + ' DAYS', 'warn') : '') : l.status === 'expired' ? chip('LICENCE EXPIRED ' + l.expiresText, 'bad') + chip('RENEWAL REQUIRED', 'warn') : l.status === 'declined' ? chip('DECLINED', 'bad') : chip('NO SIGNED LICENCE', 'warn');
+  $('accBody').innerHTML = '<div class="acc-a"><b>Licence wording</b> ' + (t ? chip('VERSION ' + t.version) + (t.status === 'approved' ? chip('ATTORNEY-APPROVED · ' + t.approvedBy, 'ok') : chip('DRAFT · CANNOT BE SIGNED', 'bad') + (t.approvedVersion ? chip('ARTISTS SIGN v' + t.approvedVersion, 'ok') : '')) + (t.openItems ? chip('HAS [ATTORNEY TO SUPPLY] ITEMS', 'warn') : '') : chip('NONE', 'bad'))
+      + '<div class="acc-r">' + btn('tpl-edit', 'VIEW / EDIT WORDING') + btn('tpl-approve', 'RECORD ATTORNEY APPROVAL') + '<a class="djp-sm" target="_blank" rel="noopener" href="' + esc(st.sheetUrl) + '">RECORDS SHEET</a><a class="djp-sm" target="_blank" rel="noopener" href="' + esc(st.rootUrl) + '">DRIVE FOLDER</a></div></div>'
+    + '<div class="acc-r" style="margin-bottom:12px">' + btn('artist-new', '+ ARTIST') + btn('publish', cur && cur.secureId ? 'UPDATE SECURE COPY OF THIS SONG' : 'SECURE-PUBLISH THIS SONG') + '</div>'
+    + (st.artists.length ? '' : '<p>No artists yet. Add the artist, then secure-publish a song to create their private invitation link.</p>')
+    + st.artists.map(a => '<div class="acc-a"><b>' + esc(a.stageName || a.legalName) + '</b> <small>' + esc(a.legalName) + ' · ' + esc(a.id) + ' · ' + esc(a.email) + '</small><div class="acc-r">' + lic(a.license) + (a.restricted ? chip('BLOCKED · ' + a.restricted, 'bad') : '') + (a.consideration && a.paymentTerms ? '' : chip('CONSIDERATION NOT SET', 'warn')) + '</div>'
+      + '<div class="acc-r">' + btn('artist-edit', 'EDIT', a.id) + btn('artist-block', a.restricted ? 'UNBLOCK' : 'BLOCK', a.id) + btn('voice', 'REGISTER AI VOCAL', a.id) + (a.license.pdfUrl ? '<a class="djp-sm" target="_blank" rel="noopener" href="' + esc(a.license.pdfUrl) + '">SIGNED PDF</a>' : '') + (a.folderUrl ? '<a class="djp-sm" target="_blank" rel="noopener" href="' + esc(a.folderUrl) + '">FOLDER</a>' : '') + '</div>'
+      + a.songs.map(s => '<div class="acc-s"><b>' + esc(s.title) + '</b> <small>' + esc(s.id) + ' · instructions v' + s.instrVersion + '</small><div class="acc-r">' + chip('INVITATION ' + (s.revoked ? 'REVOKED' : 'CREATED'), s.revoked ? 'bad' : '') + chip('ACCEPTANCE ' + s.acceptance.toUpperCase(), s.acceptance === 'completed' ? 'ok' : 'warn') + chip(s.access === 'granted' ? 'REHEARSAL ACCESS GRANTED' : 'ACCESS BLOCKED · ' + s.blockReason.toUpperCase(), s.access === 'granted' ? 'ok' : 'bad') + chip(s.releaseReady ? 'RELEASE-READY' : 'RELEASE DOCS PENDING · ' + s.releaseMissing.length, s.releaseReady ? 'ok' : 'warn') + '</div>'
+        + '<div class="acc-r">' + btn('link', 'COPY INVITATION LINK', s.token) + btn('instr', 'INSTRUCTIONS', s.id) + btn('release', 'RELEASE DOCUMENTS', s.id) + btn('release-ready', 'MARK RELEASE-READY', s.id) + btn('song-block', s.restricted ? 'UNBLOCK' : 'BLOCK', s.id, s.restricted) + (s.acceptancePdf ? '<a class="djp-sm" target="_blank" rel="noopener" href="' + esc(s.acceptancePdf) + '">ACCEPTANCE PDF</a>' : '') + '</div></div>').join('') + '</div>').join(''); }
+async function accDo(act, id, x) { const st = ADM.st, artist = st.artists.find(a => a.id === id), done = async msg => { await accLoad(); if (msg) say(msg); };
+  try {
+    if (act === 'artist-new' || act === 'artist-edit') { const a = artist || {}, v = await ask(artist ? 'Edit artist' : 'Add artist', [{ k:'legalName', label:'Full legal name', value:a.legalName }, { k:'stageName', label:'Artist (stage) name', value:a.stageName }, { k:'email', label:'Email · sign-in codes and signed copies go here', value:a.email }, { k:'consideration', label:'License fee or other consideration', type:'area', h:60, value:a.consideration }, { k:'paymentTerms', label:'Payment terms', type:'area', h:60, value:a.paymentTerms }].concat(artist ? [{ k:'reason', label:'Reason (required if the legal name or email changes after signing)' }] : []), 'SAVE', 'The consideration and payment terms are printed in the agreement. The artist cannot sign until both are filled in.'); if (!v) return; await admCall('admin.artist.save', Object.assign({ id:a.id }, v)); return done('Artist saved.'); }
+    if (act === 'artist-block' || act === 'song-block') { const on = act === 'artist-block' ? !artist.restricted : !x; let reason = ''; if (on) { const v = await ask('Block access', [{ k:'reason', label:'Reason (kept in the audit log)' }], 'BLOCK'); if (!v || !v.reason.trim()) return; reason = v.reason; } await admCall('admin.restrict', { kind:act === 'song-block' ? 'song' : 'artist', id, reason }); return done(on ? 'Access blocked.' : 'Block lifted.'); }
+    if (act === 'link') { const l = inviteLink(id); try { await navigator.clipboard.writeText(l); } catch (e) {} return say('Invitation link copied: ' + l); }
+    if (act === 'instr') { const v = await ask('Instructions for this song', [{ k:'instructions', label:'Written rehearsal instructions', type:'area' }, { k:'requirements', label:'Performance requirements', type:'area' }], 'SAVE NEW VERSION', 'Saving changed wording creates a new version. The artist must accept it again before the record opens. Earlier versions and acceptances are kept.'); if (!v) return; const r = await admCall('admin.instructions', Object.assign({ songId:id }, v)); return done('Instructions are now version ' + r.version + '.'); }
+    if (act === 'release') { const v = await ask('Commercial release documents', [{ k:'recordingAgreement', label:'Signed recording agreement (PDF)', type:'file' }, { k:'splitSheet', label:'Completed split sheet (PDF)', type:'file' }, { k:'releaseAuth', label:'Master ownership and release authorization (PDF)', type:'file' }, { k:'compensationConfirmed', label:'Compensation and royalty terms are set in the signed documents', type:'check' }, { k:'otherApprovals', label:'Other rights or approvals (type "none required" if none)' }], 'FILE DOCUMENTS', 'These are filed in the song\'s Drive folder. The voice licence alone never makes a record release-ready.'); if (!v) return;
+      for (const k of ['recordingAgreement', 'splitSheet', 'releaseAuth']) if (v[k]) await admCall('admin.release.set', { songId:id, field:k, name:v[k].name, mime:v[k].type, b64:await b64of(v[k]) }); if (v.compensationConfirmed) await admCall('admin.release.set', { songId:id, field:'compensationConfirmed', value:true }); if (v.otherApprovals.trim()) await admCall('admin.release.set', { songId:id, field:'otherApprovals', value:v.otherApprovals }); return done('Release documents filed.'); }
+    if (act === 'release-ready') { const r = await admCall('admin.release.ready', { songId:id }); return done(r.releaseReady ? 'Marked release-ready.' : 'Release blocked. Missing: ' + r.missing.join('; ') + '.'); }
+    if (act === 'voice') { const v = await ask('Register an AI vocal file', [{ k:'file', label:'AI vocal file', type:'file' }, { k:'claimedCreated', label:'Date it was created (for reference only)' }], 'REGISTER', 'The file is fingerprinted here and time-stamped by the server. Registration is refused when the artist has no active licence, whatever date is typed.'); if (!v || !v.file) return;
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await v.file.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join(''); const r = await admCall('admin.voice.register', { artistId:id, name:v.file.name, sha256:h, claimedCreated:v.claimedCreated }); return done('Registered ' + r.assetId + ' under ' + r.agreementId + '.'); }
+    if (act === 'tpl-edit') { const t = await admCall('admin.template.get'), v = await ask('Licence wording · version ' + t.version + ' (' + t.status + ')', [{ k:'title', label:'Title', value:t.title }, { k:'body', label:'Agreement text · keep {{ARTIST}} {{EFFECTIVE}} {{EXPIRES}} {{CONSIDERATION}} {{PAYMENT_TERMS}}', type:'area', h:320, value:t.body }], 'SAVE AS NEW DRAFT', 'Saving never changes an existing version. It adds a new draft, which cannot be signed until attorney approval is recorded.'); if (!v || v.body === t.body && v.title === t.title) return; const r = await admCall('admin.template.save', v); return done('Saved as draft version ' + r.version + '.'); }
+    if (act === 'tpl-approve') { const t = st.template, v = await ask('Record attorney approval · version ' + t.version, [{ k:'approvedBy', label:'Approving attorney (name and firm)' }, { k:'confirm', label:'Type APPROVED to confirm' }], 'RECORD APPROVAL', 'Only do this after your entertainment attorney has approved this exact version. From then on artists are asked to sign it.'); if (!v) return; await admCall('admin.template.approve', { version:t.version, approvedBy:v.approvedBy, confirm:v.confirm }); return done('Version ' + t.version + ' is approved for signature.'); }
+    if (act === 'publish') return accPublish();
+  } catch (e) { say(gmsg(e), 1); } }
+async function accPublish() { const s = cur, st = ADM.st; if (!s) return say('Open the song first.', 1); if (s.approved !== true && !s.hosted) return say('Approve the timing of "' + s.title + '" first (APPROVE TIMING).', 1); if (!st.artists.length) return say('Add the artist first.', 1);
+  const known = !!s.secureId && st.artists.some(a => a.songs.some(x => x.id === s.secureId));
+  const v = await ask(known ? 'Update the secure copy' : 'Secure-publish this song', (known ? [] : [{ k:'artistId', label:'Assign to artist', type:'select', options:st.artists.map(a => [a.id, (a.stageName || a.legalName) + ' · ' + a.id]) }]).concat([{ k:'producer', label:'Producer', value:s.secureProd || pack.by || 'Mr.RunItBack' }, { k:'instructions', label:'Written rehearsal instructions', type:'area', value:s.secureInstr || DEF_PRACTICE.join('\n') }, { k:'requirements', label:'Performance requirements', type:'area', value:s.secureReq || '' }]), known ? 'UPDATE' : 'PUBLISH', '"' + s.title + '" goes to your private Google Drive under a new Song ID. Nothing is public, and the artist hears nothing until the agreement and this song\'s acceptance are signed.');
+  if (!v) return; try { say('Publishing to private storage…'); prog(0); let id = s.secureId, token = s.secureToken;
+    if (!known) { const r = await admCall('admin.song.create', { title:s.title, artistId:v.artistId, producer:v.producer, instructions:v.instructions, requirements:v.requirements }); id = r.songId; token = r.token; } else await admCall('admin.instructions', { songId:id, instructions:v.instructions, requirements:v.requirements });
+    const items = s.versions.map(x => [x.id, x]).concat([['cover', s.cover], ['tiktok', s.tiktok]]).filter(x => x[1]);
+    for (const [n, it] of items.entries()) { const b = await ablob(it[1]); if (b.size > 30e6) throw Object.assign(new Error('too-big'), { code:'File too large for secure publishing (30 MB limit): ' + (it[1].name || it[0]) }); await admCall('admin.song.file', { songId:id, key:it[0], name:it[1].name || it[0], mime:b.type || 'application/octet-stream', b64:await b64of(b) }); prog((n + 1) / (items.length + 1)); }
+    const pic = a => a ? { name:a.name, w:a.w, h:a.h } : null;
+    await admCall('admin.song.manifest', { songId:id, title:s.title, manifest:{ v:1, pack:{ by:pack.by, label:pack.label, rights:pack.rights || '' }, song:{ id:s.id, title:s.title, bpm:s.bpm, key:s.key, offset:s.offset || 0, created:s.created, lyrics:s.lyrics, sync:s.sync, approved:true, versions:s.versions.map(x => ({ id:x.id, name:x.name, duration:x.duration, peaks:x.peaks })), cover:pic(s.cover), tiktok:pic(s.tiktok) } } });
+    Object.assign(s, { secureId:id, secureToken:token, secureInstr:v.instructions, secureReq:v.requirements, secureProd:v.producer }); await saveSong(s); prog(null); await accLoad();
+    const l = inviteLink(token); try { await navigator.clipboard.writeText(l); } catch (e) {} say('Published as ' + id + '. Invitation link copied: ' + l);
+  } catch (e) { prog(null); say('Could not publish: ' + (GMSG[e.code] || e.code || e.message), 1); } }
+$('accB').onclick = accOpen; $('accBody').onclick = e => { const b = e.target.closest('[data-act]'); if (b) accDo(b.dataset.act, b.dataset.id, b.dataset.x); };
+
 async function signedView(t) { // opened from the logged entry: shows the signed copy and nothing else
   const box = $('sv'); box.hidden = false; document.title = 'Signed acknowledgment'; let d; try { d = b64u.dec(t); } catch (e) { $('svM').textContent = 'This signed-copy link is incomplete. Copy the whole link from the logged entry.'; return; }
   try { const r0 = await fetch(BASE + 'catalog.json', { cache:'no-store' }); if (r0.ok) { const cat = await r0.json(); if (cat.pack) pack = Object.assign({ promo:[] }, cat.pack); } } catch (e) {}
@@ -1259,6 +1403,7 @@ async function signedView(t) { // opened from the logged entry: shows the signed
 }
 (async function boot() {
   if (location.hash.startsWith('#signed=')) return signedView(location.hash.slice(8));
+  if (INVITE) { setStudio(false); return gateStart(); } // private invitation: nothing loads until the gate says so
   await initMode();
   const mine = STUDIO || (WANT_STUDIO && !FORCE_ARTIST); // only the studio reads the copy kept on this device
   if (mine) { try { const p = await tx('kv', 0, s => s.get('pack')); if (p) pack = Object.assign(pack, p); songs = (await tx('songs', 0, s => s.getAll())) || []; songs.forEach(s => s.local = true); songs.sort((a, b) => (b.created || 0) - (a.created || 0)); } catch (e) { say('This browser is blocking storage, so songs will not be remembered here.', 1); } }
