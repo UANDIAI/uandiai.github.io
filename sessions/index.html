@@ -490,9 +490,8 @@ const practiceList = () => (pack.practice && pack.practice.trim() ? pack.practic
 const rightsLine = () => (pack.rights && pack.rights.trim()) || DEF_RIGHTS;
 const strHash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0; return h.toString(36); };
 function ackState() { const key = 'ap-ack:' + location.pathname.replace(/index\.html$/, '') + '#' + ART, v = strHash(practiceList().join('|') + CONFIDENTIAL.join('|') + rightsLine()); let got = null; try { got = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {} return { key, v, got: got && got.v === v ? got : null }; }
-/* Where signed acknowledgments are logged. Empty = not logged anywhere yet: the record then lives only on the artist's device.
-   Fill with a Google Form (formResponse address + entry ids), the same way the DJ Packs log streams. */
-const ACK_LOG = { action:'', fields:{ name:'', pack:'', song:'', receipt:'', signedAt:'', terms:'', device:'', sig:'' } };
+/* Where signed acknowledgments are logged: the "Artist Acknowledgments" Google Form (formResponse address + entry ids), the same way the DJ Packs log streams. */
+const ACK_LOG = { action:'https://docs.google.com/forms/d/e/1FAIpQLSd4tm1u_jzm3RjP4Fvntz_scObiIlcGbl8-EDQWVcgJxYbbpA/formResponse', fields:{ name:'entry.1956613278', pack:'entry.1142774810', song:'entry.876268595', receipt:'entry.1424088303', signedAt:'entry.1286413474', terms:'entry.1680837693', device:'entry.1186635436', sig:'entry.1395661609' } };
 function ackLine(a) { $('rights').textContent = 'ALL RIGHTS RESERVED · ' + rightsLine().toUpperCase() + (a ? ' · SIGNED BY ' + a.name.toUpperCase() + ' · ' + new Date(a.at).toLocaleString() + ' · ' + a.id : ''); $('rcpB').hidden = !a; lastAck = a || null; }
 let lastAck = null;
 // signature pad: strokes are kept as points so the saved image is always black ink on white, whatever the screen looks like
