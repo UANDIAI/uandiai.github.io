@@ -571,7 +571,7 @@ function agrShow() { const on = agrOn(), box = $('ackAB'); $('ackA').hidden = $(
 
 function showAck() { // artist view only; a preview from the studio always shows it and never records it
   if (SECURE) return; // invitation links use the contract gate instead
-  const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) ackFlush(); if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
+  const a = ackState(); ackLine(STUDIO ? null : a.got); if (!STUDIO && a.got) { ackFlush(); ackFile(a.got, a.key, 'pack link, filed on a later visit'); } if (STUDIO || !songs.length || (a.got && !FORCE_ARTIST)) return;
   $('ackE').textContent = 'Private artist session' + (pack.name ? ' · ' + pack.name : '');
   $('ackI').textContent = (pack.name ? pack.name + ', this' : 'This') + ' is your private practice pack' + (cur ? ' for "' + cur.title + '"' : '') + '. Read this, then sign to begin.';
   $('ackP').innerHTML = practiceList().map(x => '<li>' + esc(x) + '</li>').join(''); $('ackC').innerHTML = CONFIDENTIAL.map(x => '<li>' + esc(x) + '</li>').join('');
@@ -581,9 +581,13 @@ function showAck() { // artist view only; a preview from the studio always shows
   if (!$('ack').open) $('ack').showModal(); $('ack').scrollTop = 0;
 }
 // send the signed record to the log; anything that could not be sent is kept and retried on the next visit
+// File the signed copy in the label's Google Drive through the gate, which also emails it. Tried again on later visits until it is filed.
+const ackMark = (key, id, flag) => { try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && c.id === id) { c[flag] = Date.now(); localStorage.setItem(key, JSON.stringify(c)); } } catch (e) {} };
+async function ackFile(r, key, source) { if (!GATE_URL || !r || r.filed || !r.sig || !r.text || FORCE_ARTIST) return false;
+  try { await gateCall('pack.signed', { a:r.pack || ART, artist:r.artist, songs:r.songs, id:r.id, name:r.name, at:r.at, tz:r.tz, v:r.v, ua:r.ua || '', text:r.text, sig:r.sig, source:source || 'pack link' }); r.filed = Date.now(); if (key) ackMark(key, r.id, 'filed'); return true; } catch (e) { return false; } }
 function ackFlush() { if (!ACK_LOG.action) return; const a = ackState(), r = a.got; if (!r || r.sent) return; const f = ACK_LOG.fields, fd = new URLSearchParams();
   const put = (k, v) => { if (f[k]) fd.append(f[k], v); }; put('name', r.name); put('pack', (r.artist || '') + ' (' + (r.pack || '-') + ')'); put('song', r.songs || ''); put('receipt', r.id); put('signedAt', r.iso + ' ' + (r.tz || '')); put('terms', r.v + (r.agr ? ' · agreement v' + r.agr.v + ' · fingerprint ' + r.agr.h + ' · term ' + agrDay(r.at) + ' to ' + agrDay(agrEnd(r.at)) : '')); put('device', r.ua || ''); put('sig', r.text || ackText(r));
-  fetch(ACK_LOG.action, { method:'POST', mode:'no-cors', body:fd, keepalive:true }).then(() => { r.sent = Date.now(); try { localStorage.setItem(a.key, JSON.stringify(r)); } catch (e) {} }).catch(() => {}); }
+  fetch(ACK_LOG.action, { method:'POST', mode:'no-cors', body:fd, keepalive:true }).then(() => { r.sent = Date.now(); ackMark(a.key, r.id, 'sent'); }).catch(() => {}); }
 let songs = [], cur = null, ver = null, sync = true, loopOn = false, mode = 'play';
 const audio = new Audio(); audio.preload = 'auto';
 
@@ -1275,7 +1279,7 @@ $('ack').addEventListener('cancel', e => e.preventDefault()); // no escaping it 
 $('ack').addEventListener('close', () => { const name = $('ackN').value.trim(), a = ackState();
   if ($('ack').returnValue !== 'ok' || !ackReady()) return showAck();
   const now = new Date(), rec = { id:'ACK-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase(), name, at:now.getTime(), iso:now.toISOString(), tz:(Intl.DateTimeFormat().resolvedOptions().timeZone || ''), v:a.v, pack:ART, artist:pack.name || '', songs:songs.map(x => x.title).join('; '), ua:navigator.userAgent.slice(0, 160), sig:sigImage(), st:sigPack(sig.strokes) }; if (agrOn()) rec.agr = { v:AGR.v, h:strHash(agrText(name, rec.at)), eff:rec.at, exp:agrEnd(rec.at), c:ackBoxes().map(x => x.dataset.k) }; rec.text = ackText(rec);
-  if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); } ackLine(rec); say((rec.agr ? 'Agreement signed. ' : 'Signed. ') + 'Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
+  if (!FORCE_ARTIST) { try { localStorage.setItem(a.key, JSON.stringify(rec)); } catch (e) {} ackFlush(); ackFile(rec, a.key); } ackLine(rec); say((rec.agr ? 'Agreement signed. ' : 'Signed. ') + 'Thank you, ' + name + '. Tap PLAY KARAOKE to start.'); });
 // the signer's own copy, and a way to send it on
 function receiptPNG(r, note) { const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d'), lines = []; c.width = W; c.height = 2400;
   const wrap = (t, font, lh, indent) => { g.font = font; let ln = ''; for (const w of t.split(' ')) { if (g.measureText(ln + w).width > W - 140 - (indent || 0) && ln) { lines.push([ln.trim(), font, lh, indent || 0]); ln = ''; } ln += w + ' '; } lines.push([ln.trim(), font, lh, indent || 0]); };
@@ -1433,6 +1437,7 @@ async function signedView(t) { // opened from the logged entry: shows the signed
   const r = { id:d.i, name:d.n, at:d.t, iso:new Date(d.t).toISOString(), tz:d.z, v:d.v, artist:d.a, songs:d.g, pack:ART, sig:sigImage(480, sigUnpack(d.s)) }; if (d.c && agrOn()) r.agr = { v:AGR.v };
   const same = ackState().v === r.v, blob = await receiptPNG(r, same ? '' : 'The wording of this pack has changed since this was signed. The exact wording that was signed is in the logged entry.');
   $('svI').src = URL.createObjectURL(blob); $('svM').textContent = 'Signed by ' + r.name + ' · ' + new Date(r.at).toLocaleString() + ' · ' + r.id;
+  if (same && d.s) { r.st = d.s; r.text = ackText(r); ackFile(r, '', 'signed-copy link'); }
   $('svS').hidden = false; $('svS').onclick = () => { const a = document.createElement('a'); a.href = $('svI').src; a.download = 'signed-acknowledgment-' + r.id + '.png'; document.body.appendChild(a); a.click(); a.remove(); };
 }
 (async function boot() {
