@@ -13,7 +13,8 @@
 :root{color-scheme:dark;--y:#FFE600}
 [hidden]{display:none!important}
 body.artist .own{display:none!important}
-body:not(.artist) .ln .w.flag{text-decoration:underline dotted #E3B54C 2px;text-underline-offset:6px}
+.ln .w.hold{text-decoration:underline dotted #E3B54C 2px;text-underline-offset:6px}
+body:not(.artist) .ln .w.flag{text-decoration:underline wavy #FF5C7A 2px;text-underline-offset:6px}
 .kp-st{font:10px "JetBrains Mono",monospace;letter-spacing:.1em;border:1px solid #2E3448;border-radius:4px;padding:2px 6px;color:#8A91A6;white-space:nowrap}
 .kp-st.rev{color:#E3B54C;border-color:rgba(227,181,76,.5)}.kp-st.ok{color:#3DDC97;border-color:rgba(61,220,151,.5)}.kp-st.go{color:#00E5FF;border-color:rgba(0,229,255,.5)}
 .kp-flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:9.5px "JetBrains Mono",monospace;letter-spacing:.08em;color:#5E6579}
@@ -674,6 +675,8 @@ function renderPads() {
 }
 const timed = s => !!(s && s.lyrics && s.lyrics.length && s.lyrics.every(l => l.t != null));
 const hasAudio = s => !!(s && s.versions && s.versions.length);
+const HOLD_S = .9; // a word the voice stays on this long is a carried word: it gets the small dots under it
+const edTxt = l => l.words.map(w => w.w + (w.h ? '~' : '')).join(' ');
 const lyricText = s => ((s && s.lyrics) || []).map((l, i) => (l.sec != null ? (i ? '\n' : '') + (l.sec ? '[' + l.sec + ']\n' : '') : '') + l.words.map(w => w.w).join(' ')).join('\n');
 const FLOW = ['LYRICS ADDED', 'AUDIO UPLOADED', 'ALIGNING', 'REVIEW TIMING', 'APPROVED', 'READY FOR ARTIST'];
 /* where a song stands on the way to the artist: 0 lyrics added · 1 audio uploaded · 2 aligning · 3 review timing · 4 approved · 5 ready for artist */
@@ -700,7 +703,7 @@ function renderStage() {
   }
   idle.style.display = 'none';
   L.innerHTML = cur.lyrics.map((l, i) => (l.sec != null && (l.sec || i) ? `<div class="st-sec">${esc(l.sec) || '·'}</div>` : '') +
-    `<p class="ln" data-i="${i}">${l.words.map(w => `<span class="w${w.f && STUDIO ? ' flag' : ''}">${esc(w.w)}</span>`).join(' ')}</p>`).join('');
+    `<p class="ln" data-i="${i}">${l.words.map(w => `<span class="w${w.h ? ' hold' : ''}${w.f && STUDIO ? ' flag' : ''}">${esc(w.w)}</span>`).join(' ')}</p>`).join('');
   lineEls = [...L.querySelectorAll('.ln')];
   kTick(lt(), true);
 }
@@ -1083,14 +1086,14 @@ async function autoAlign(ev) {
     const keep = song.lyrics.map(l => l.m && l.t != null ? JSON.stringify(l.words) : null), words = song.lyrics.flatMap(l => l.words); let st = null;
     if (!basic) st = alignLyrics(words, em, alignVocab, x, song.ai);
     if (!st) { const q = alignToAI(song.lyrics, song.ai); words.forEach(w => { w.f = 1; }); st = { basic:true, heard:Math.round(q * words.length), flagged:words.length, total:words.length }; }
-    song.lyrics.forEach((l, i) => { if (keep[i]) l.words = JSON.parse(keep[i]); l.t = l.words[0].s; l.e = Math.max(l.t + .2, l.words[l.words.length - 1].e); });
+    song.lyrics.forEach((l, i) => { if (keep[i]) l.words = JSON.parse(keep[i]); else if (!st.basic) l.words.forEach(w => { if (w.e - w.s >= HOLD_S) w.h = 1; else delete w.h; }); l.t = l.words[0].s; l.e = Math.max(l.t + .2, l.words[l.words.length - 1].e); });
     for (let i = 1; i < song.lyrics.length; i++) if (song.lyrics[i].t < song.lyrics[i - 1].t) song.lyrics[i].t = +(song.lyrics[i - 1].t + .01).toFixed(2);
     if (!(song.sync && song.sync.eng === 'align')) song.offset = st.basic ? (song.offset || 0) : -0.25; // aligned starts are the true entrances; light each word a quarter second ahead of it
     const kept = keep.filter(Boolean).length, flagged = song.lyrics.reduce((n, l) => n + l.words.filter(w => w.f).length, 0);
     song.sync = { eng: st.basic ? 'match' : 'align', src:src.id, sig, at:Date.now(), heard:st.heard, total:st.total, flagged, kept }; song.approved = false; song.stale = false; song.src = song.src || 'paste';
     if (!song.ref && song.versions.some(v => v.id === 'acap') && src.id === 'acap') { say('Mapping the melody for the vocal coach…'); song.ref = await refTrack(x); }
     await saveSong(song);
-    say((st.basic ? 'The aligner could not load, so this is a basic sync from the words Whisper recognised: every word is marked to check. ' : 'Aligned ' + st.total + ' words to the ' + src.id.toUpperCase() + ' vocal. ') + (flagged ? flagged + ' marked to check (dotted underline). ' : 'Nothing marked to check. ') + (kept ? kept + ' hand-timed line' + (kept > 1 ? 's' : '') + ' left exactly as you set ' + (kept > 1 ? 'them' : 'it') + '. ' : '') + 'Play it, fix anything with EDIT, then APPROVE TIMING.', st.basic || flagged > st.total * .4);
+    say((st.basic ? 'The aligner could not load, so this is a basic sync from the words Whisper recognised: every word is marked to check. ' : 'Aligned ' + st.total + ' words to the ' + src.id.toUpperCase() + ' vocal. ') + (flagged ? flagged + ' marked to check (wavy underline). ' : 'Nothing marked to check. ') + (kept ? kept + ' hand-timed line' + (kept > 1 ? 's' : '') + ' left exactly as you set ' + (kept > 1 ? 'them' : 'it') + '. ' : '') + 'Play it, fix anything with EDIT, then APPROVE TIMING.', st.basic || flagged > st.total * .4);
   } catch (e) { wkey = ''; say('Auto-align did not finish: ' + engineErr(e) + '. Your lyrics were not changed.', 1); console.error('align', e); }
   finally { busy = false; aligning = null; ctcTick = null; prog(null); render(); }
 }
@@ -1112,11 +1115,11 @@ function openEditor() {
   document.querySelectorAll('.ed').forEach(e => e.remove());
   const ed = document.createElement('div'); ed.className = 'ed'; $('view').appendChild(ed);
   let dirty = false; const flags = () => cur.lyrics.reduce((n, l) => n + l.words.filter(w => w.f).length, 0);
-  const paint = () => { const nf = flags(); ed.innerHTML = `<div class="ed-top"><p>${nf ? `<b style="color:#E3B54C">${nf} word${nf > 1 ? 's' : ''} to check.</b> ` : ''}Fix words, split with ENTER. ◎ starts a line at the playhead and locks it: AUTO-ALIGN will not move it again. ⚑ clears a line's flags once it sounds right.</p>${nf ? '<button class="djp-sm" data-a="next">NEXT ⚑</button>' : ''}<button class="djp-sm" data-a="add">+ LINE HERE</button><button class="djp-sm hot" data-a="done">DONE</button></div>` +
-    cur.lyrics.map((l, i) => { const lf = l.words.filter(w => w.f).length; return `<div class="ed-r${lf ? ' flagged' : ''}" data-i="${i}">${l.sec != null ? `<input class="sec" data-a="sec" value="${esc(l.sec)}" placeholder="SECTION NAME (HOOK, VERSE 1…)"><button class="ed-b unsec" data-a="unsec" title="Remove this section break">×</button>` : ''}<button class="ed-b${l.m ? ' man' : ''}" data-a="go" title="${l.m ? 'Hand-timed line: locked. ' : ''}Play from here">${l.t == null ? '--:--' : fmt(l.t) + '.' + String(Math.floor((l.t % 1) * 10))}</button><input data-a="txt" value="${esc(l.words.map(w => w.w).join(' '))}"><button class="ed-b" data-a="set" title="Start this line at the playhead">◎</button><button class="ed-b" data-a="sect" title="Start a new section here">§</button><button class="ed-b" data-a="del" title="Delete line">×</button>${lf ? `<button class="ed-b chk" data-a="ok" title="This line sounds right: clear its flags">⚑ ${lf}</button>` : '<span></span>'}</div>`; }).join(''); };
+  const paint = () => { const nf = flags(); ed.innerHTML = `<div class="ed-top"><p>${nf ? `<b style="color:#E3B54C">${nf} word${nf > 1 ? 's' : ''} to check.</b> ` : ''}Fix words, split with ENTER. Put ~ after a word (love~) to show the carry dots under it. ◎ starts a line at the playhead and locks it: AUTO-ALIGN will not move it again. ⚑ clears a line's flags once it sounds right.</p>${nf ? '<button class="djp-sm" data-a="next">NEXT ⚑</button>' : ''}<button class="djp-sm" data-a="add">+ LINE HERE</button><button class="djp-sm hot" data-a="done">DONE</button></div>` +
+    cur.lyrics.map((l, i) => { const lf = l.words.filter(w => w.f).length; return `<div class="ed-r${lf ? ' flagged' : ''}" data-i="${i}">${l.sec != null ? `<input class="sec" data-a="sec" value="${esc(l.sec)}" placeholder="SECTION NAME (HOOK, VERSE 1…)"><button class="ed-b unsec" data-a="unsec" title="Remove this section break">×</button>` : ''}<button class="ed-b${l.m ? ' man' : ''}" data-a="go" title="${l.m ? 'Hand-timed line: locked. ' : ''}Play from here">${l.t == null ? '--:--' : fmt(l.t) + '.' + String(Math.floor((l.t % 1) * 10))}</button><input data-a="txt" value="${esc(edTxt(l))}"><button class="ed-b" data-a="set" title="Start this line at the playhead">◎</button><button class="ed-b" data-a="sect" title="Start a new section here">§</button><button class="ed-b" data-a="del" title="Delete line">×</button>${lf ? `<button class="ed-b chk" data-a="ok" title="This line sounds right: clear its flags">⚑ ${lf}</button>` : '<span></span>'}</div>`; }).join(''); };
   paint();
-  const setText = (l, txt) => { const ws = txt.trim().split(/\s+/).filter(Boolean); if (!ws.length) return false; if (ws.length === l.words.length) l.words.forEach((w, k) => w.w = ws[k]); else { l.words = ws.map(w => ({ w, f:1 })); if (l.t != null) spread(l); } return true; }; // a line whose word count changed gets even spacing: marked to check until it is re-aligned
-  ed.addEventListener('change', e => { const r = e.target.closest('.ed-r'); if (!r) return; const l = cur.lyrics[+r.dataset.i]; if (e.target.dataset.a === 'txt') { if (!setText(l, e.target.value)) e.target.value = l.words.map(w => w.w).join(' '); } else if (e.target.dataset.a === 'sec') l.sec = e.target.value.trim(); dirty = true; saveSoon(); });
+  const setText = (l, txt) => { const ws = txt.trim().split(/\s+/).filter(Boolean).map(x => { const b = x.replace(/~+$/, ''); return b && b !== x ? { w:b, h:1 } : { w:x }; }); if (!ws.length) return false; if (ws.length === l.words.length) l.words.forEach((w, k) => { w.w = ws[k].w; if (ws[k].h) w.h = 1; else delete w.h; }); else { l.words = ws.map(x => Object.assign({ f:1 }, x)); if (l.t != null) spread(l); } return true; }; // a line whose word count changed gets even spacing: marked to check until it is re-aligned
+  ed.addEventListener('change', e => { const r = e.target.closest('.ed-r'); if (!r) return; const l = cur.lyrics[+r.dataset.i]; if (e.target.dataset.a === 'txt') { if (!setText(l, e.target.value)) e.target.value = edTxt(l); } else if (e.target.dataset.a === 'sec') l.sec = e.target.value.trim(); dirty = true; saveSoon(); });
   ed.addEventListener('keydown', e => { const r = e.target.closest('.ed-r'); if (!r || e.target.dataset.a !== 'txt') return; const i = +r.dataset.i, l = cur.lyrics[i], inp = e.target;
     if (e.key === 'Enter') { e.preventDefault(); const a = inp.value.slice(0, inp.selectionStart).trim().split(/\s+/).filter(Boolean), b = inp.value.slice(inp.selectionStart).trim().split(/\s+/).filter(Boolean); if (!a.length || !b.length) return; setText(l, inp.value);
       const n = { words:l.words.splice(a.length), t:null, e:l.e }; if (l.t != null) { n.t = n.words[0].s; l.e = l.words[l.words.length - 1].e; } cur.lyrics.splice(i + 1, 0, n); dirty = true; paint(); saveSoon(); const nx = ed.querySelector(`.ed-r[data-i="${i + 1}"] input[data-a=txt]`); nx && nx.focus(); }
