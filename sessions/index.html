@@ -785,6 +785,27 @@ function seekTo(t) { const D = dur(); audio.currentTime = Math.max(0, Math.min(D
 audio.addEventListener('play', () => { cancelAnimationFrame(raf); loop(); });
 audio.addEventListener('pause', ui); audio.addEventListener('durationchange', ui);
 audio.addEventListener('ended', () => { ui(); if (coach.on) coachStop(); if (mode === 'tap') tapFinish(); });
+/* ── practice log: the label sees each practice session (the sign-off says progress is tracked). One row per session on the label's
+   records sheet: when, how long, how far, run-throughs, coach scores. Only numbers are sent, never audio. Artist links only. ── */
+const PRAC = { min:10, every:60, gap:20, idle:30 * 60 * 1000, s:null, ct:0, wall:0, to:0 };
+function pracWho() { if (!GATE_URL || !ART || STUDIO || FORCE_ARTIST || SECURE) return null; const n = Date.now(); if (PRAC.wt && n - PRAC.wt < 5000) return PRAC.who; const g = ackState().got; PRAC.wt = n; return PRAC.who = g && g.name ? g : null; }
+function pracSend(force) { const s = PRAC.s, who = pracWho(); clearTimeout(PRAC.to); if (!s || !who || !s.dirty || s.secs < PRAC.min) return;
+  const now = Date.now(); if (!force && now - s.sent < PRAC.gap * 1000) { PRAC.to = setTimeout(pracSend, PRAC.gap * 1000 - (now - s.sent) + 50); return; }
+  s.sent = now; s.dirty = false;
+  try { fetch(GATE_URL, { method:'POST', keepalive:true, headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ action:'pack.practice', a:ART, artist:pack.name || ART, song:s.title, name:who.name, ack:who.id || '', id:s.id, start:s.start, secs:Math.round(s.secs), pct:s.max, runs:s.runs, takes:s.takes, best:s.best, tracks:Object.keys(s.tracks).join(' ').toUpperCase(), ua:navigator.userAgent.slice(0, 180) }) }).catch(() => {}); } catch (e) {} }
+function pracNote() { // called as the song plays: counts real playing time (a jump in the song is not counted)
+  if (!cur || !pracWho()) return; const now = Date.now(), ct = audio.currentTime; let s = PRAC.s;
+  if (!s || s.song !== cur.id || now - s.seen > PRAC.idle) { if (s) pracSend(true); s = PRAC.s = { id:'P-' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).toUpperCase(), song:cur.id, title:cur.title, start:now, secs:0, max:0, runs:0, takes:0, best:null, tracks:{}, sent:0, dirty:false, seen:now }; PRAC.ct = ct; PRAC.wall = now; return; }
+  const dt = ct - PRAC.ct, dw = (now - PRAC.wall) / 1000; PRAC.ct = ct; PRAC.wall = now;
+  if (dt > 0 && dw > 0 && dw < 90 && Math.abs(dw * (audio.playbackRate || 1) - dt) < 2) { s.secs += dw; s.seen = now; s.dirty = true; if (ver) s.tracks[ver.id] = 1; const d = audio.duration || 0; if (d) s.max = Math.max(s.max, Math.min(100, Math.round(ct / d * 100))); }
+  if (s.dirty && s.secs >= PRAC.min && (!s.sent || now - s.sent >= PRAC.every * 1000)) pracSend(); }
+function pracTake(score) { const s = PRAC.s; if (!s || !pracWho()) return; s.takes++; s.best = s.best == null ? score : Math.max(s.best, score); s.dirty = true; pracSend(); }
+audio.addEventListener('timeupdate', pracNote);
+audio.addEventListener('play', () => { PRAC.ct = audio.currentTime; PRAC.wall = Date.now(); });
+audio.addEventListener('pause', () => pracSend());
+audio.addEventListener('ended', () => { const s = PRAC.s; if (s && pracWho()) { s.runs++; s.max = 100; s.dirty = true; pracSend(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') pracSend(true); });
+addEventListener('pagehide', () => pracSend(true));
 function selectSong(s, keep) {
   if (coach.on) coachStop(true); setMode('play'); audio.pause(); cur = s; loopLine = null;
   if (location.protocol !== 'file:' && !SECURE) try { history.replaceState(null, '', withStudio(linkFor(s))); } catch (e) {}
@@ -1188,7 +1209,7 @@ function coachStop(silent) {
   notes.push(timing >= .8 ? 'You stayed on the words all the way through.' : 'You were on the mic for ' + Math.round(timing * 100) + '% of the lyric. ' + (miss ? miss + ' line' + (miss > 1 ? 's were' : ' was') + ' missed or came in late. ' : '') + 'Learn the entrances: loop the section and come in on the yellow.');
   if (drop && timing >= .8) notes.push(drop + ' line' + (drop > 1 ? 's' : '') + ' lost words in the middle. Plan your breaths so you can finish the bar.');
   if (lvl && lvl < .03) notes.push('You were quiet on the mic. Perform it like the room is full: more air, more projection.');
-  cur.takes = (cur.takes || []).concat({ d: Date.now(), score, pitch: pitch == null ? null : Math.round(pitch * 100), timing: Math.round(timing * 100) }).slice(-30); if (cur.hosted && !cur.local) tx('kv', 1, st => st.put(cur.takes, 'takes:' + cur.id)).catch(() => {}); else saveSong(cur);
+  cur.takes = (cur.takes || []).concat({ d: Date.now(), score, pitch: pitch == null ? null : Math.round(pitch * 100), timing: Math.round(timing * 100) }).slice(-30); if (cur.hosted && !cur.local) tx('kv', 1, st => st.put(cur.takes, 'takes:' + cur.id)).catch(() => {}); else saveSong(cur); pracTake(score);
   const best = Math.max(...cur.takes.map(t => t.score)), drill = rows.filter(r => r.bad).sort((a, b) => b.bad - a.bad).slice(0, 8);
   const rep = document.createElement('div'); rep.className = 'rep';
   rep.innerHTML = `<h3>Take ${cur.takes.length} · ${esc(cur.title)}</h3><div class="sc">${score}<small> / 100 · BEST ${best}</small></div>
